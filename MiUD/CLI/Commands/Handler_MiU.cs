@@ -57,6 +57,7 @@ public partial class Handler_MiU : IMangaResourceHandler
         var print = result.GetValueForOption  (Builder_Root.Op_PrintUrl);
 
         MangaSearchResponse response = null!;
+
         await AnsiConsole.Status().StartAsync("...", async ctx =>
         {
             ctx.SetStatus("Пошук...", STATUS_COLOR);
@@ -205,7 +206,7 @@ public partial class Handler_MiU : IMangaResourceHandler
         var chapters     = MiU_Logic.GetChapters             (response.Chapters).ToList();
         var translations = MiU_Logic.GetTranslationsByChapter(response.Chapters);
 
-        AnsiConsole.MarkupLine($"\nЗнайдено {N_CHAPTERS_OF_THIS_MANGA(response.Count, title)}");
+        AnsiConsole.MarkupLine($"\nЗнайдено {N_CHAPTERS_OF_THIS_MANGA(chapters.Count, title)}");
         AnsiConsole.Write(ChaptersFoundTable(chapters, translations));
     }
 

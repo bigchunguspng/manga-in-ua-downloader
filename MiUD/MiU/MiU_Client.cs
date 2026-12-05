@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using System.Text.RegularExpressions;
+using MiUD.Tools;
 
 namespace MiUD.MiU;
 
@@ -122,13 +123,12 @@ public class MiU_Client
         response.EnsureSuccessStatusCode();
         var html = await response.Content.ReadAsStringAsync();
 
-        var match_t = _r_title_c_page.Match(html);
         var match_o = _r_other_c_page.Match(html);
         var chapter = new MangaChapter
         {
             Volume  = float.TryParse(match_o.Groups[2].Value, out var v) ? v : 1,
             Chapter = float.TryParse(match_o.Groups[1].Value, out var c) ? c : 1,
-            Title   =                match_t.Groups[3].Value,
+            Title   =                match_o.Groups[3].Value.MakeNull_IfWhiteSpace() ?? UNNAMED_CHAPTER,
             URL        = null!,
             Translator = null!,
             IsAlt      = false,

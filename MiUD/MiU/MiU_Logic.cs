@@ -1,4 +1,5 @@
-﻿using static System.StringComparison;
+﻿using MiUD.Tools;
+using static System.StringComparison;
 
 namespace MiUD.MiU;
 
@@ -13,7 +14,7 @@ public static class MiU_Logic
         {
             Volume  = float.TryParse(x.Tom.Replace(',', '.'), out var v) ? v : 1,
             Chapter = float.TryParse(x.Num.Replace(',', '.'), out var c) ? c : 1,
-            Title   = string.IsNullOrWhiteSpace(x.Name) ? UNNAMED_CHAPTER : x.Name,
+            Title      = x.Name.MakeNull_IfWhiteSpace() ?? UNNAMED_CHAPTER,
             URL        = x.GetAbsURL(),
             Translator = x.Team,
         })
@@ -39,10 +40,8 @@ public static class MiU_Logic
                 {
                     // fix unnamed alts
 
-                    if (string.IsNullOrWhiteSpace(translation.Translator))
-                    {
+                    if (translation.Translator.IsNull_OrWhiteSpace())
                         translation.Translator = UNNAMED_TL;
-                    }
 
                     // fix identical translator names for the same chapter
 

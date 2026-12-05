@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Help;
+using MiUD.Tools;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
@@ -55,7 +56,7 @@ public class Builder_Help(LocalizationResources localization)
         if (MaxWidth >= 48)
         {
             var version = Middlewares.AssemblyVersion.Value.Split('+')[0];
-            if (!string.IsNullOrWhiteSpace(version))
+            if (version.IsNotNull_NorWhiteSpace())
                 AnsiConsole.MarkupLine($"v{version}");
         }
         else
@@ -74,7 +75,7 @@ public class Builder_Help(LocalizationResources localization)
     /// Writes a help section describing a command's usage.
     private HelpSectionDelegate CommandUsageSection() => ctx =>
     {
-        var usage = string.Join(" ", GetUsageParts(ctx.Command).Where(x => !string.IsNullOrWhiteSpace(x)));
+        var usage = string.Join(" ", GetUsageParts(ctx.Command).Where(x => x.IsNotNull_NorWhiteSpace()));
 
         WriteHeading(ctx.HelpBuilder.LocalizationResources.HelpUsageTitle(), usage);
 
@@ -200,12 +201,12 @@ public class Builder_Help(LocalizationResources localization)
 
     private void WriteHeading(string? heading, string? description = null)
     {
-        if (!string.IsNullOrEmpty(heading))
+        if (heading    .IsNotNull_NorWhiteSpace())
         {
             AnsiConsole.MarkupLine(heading);
         }
 
-        if (!string.IsNullOrEmpty(description))
+        if (description.IsNotNull_NorWhiteSpace())
         {
             foreach (var part in WrapText(description, MaxWidth - Indent.Length))
             {
@@ -242,7 +243,7 @@ public class Builder_Help(LocalizationResources localization)
             foreach (var (first, second) in ZipWithEmpty(column1Parts, column2Parts))
             {
                 AnsiConsole.Markup($"{Indent}{first}");
-                if (!string.IsNullOrWhiteSpace(second))
+                if (second.IsNotNull_NorWhiteSpace())
                 {
                     var padSize = column1Width - first.RemoveMarkup().Length;
                     var padding = padSize > 0 ? new string(' ', padSize) : "";
@@ -317,8 +318,7 @@ public class Builder_Help(LocalizationResources localization)
         if (argument is { IsHidden: false })
         {
             var argumentLabel = GetArgumentUsageLabel(argument, optional: true);
-
-            if (!string.IsNullOrWhiteSpace(argumentLabel))
+            if (argumentLabel.IsNotNull_NorWhiteSpace())
             {
                 column1 += $" {argumentLabel}";
             }
@@ -341,8 +341,8 @@ public class Builder_Help(LocalizationResources localization)
 
     private static string GetArgumentUsageLabel(Argument argument, bool optional = false)
     {
-        var empty = string.IsNullOrEmpty(argument.HelpName);
-        if   (optional && empty) return string.Empty;
+        var empty = argument.HelpName.IsNull_OrWhiteSpace();
+        if (empty && optional) return string.Empty;
         return $"[orange3][[{(empty ? argument.Name : argument.HelpName)}]][/]";
     }
 
@@ -358,7 +358,7 @@ public class Builder_Help(LocalizationResources localization)
 
     private static IEnumerable<string> WrapText(string text, int maxWidth)
     {
-        if (string.IsNullOrWhiteSpace(text)) yield break;
+        if (text.IsNull_OrWhiteSpace()) yield break;
 
         //First handle existing new lines
         var parts = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);

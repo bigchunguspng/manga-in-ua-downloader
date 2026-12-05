@@ -52,9 +52,7 @@ public partial class Handler_MiU : IMangaResourceHandler
         AnsiConsole.MarkupLine("Виконую команду [yellow][[пошук манґи]][/]");
 
         var result = context.ParseResult;
-
-        var query = result.GetValueForArgument(Builder_Root.Arg_URL);
-        var print = result.GetValueForOption  (Builder_Root.Op_PrintUrl);
+        var query  = result.GetValueForArgument(Builder_Root.Arg_URL);
 
         MangaSearchResponse response = null!;
 
@@ -64,20 +62,20 @@ public partial class Handler_MiU : IMangaResourceHandler
             response = await _client.Search(query);
         });
 
-        var count = response.Total;
-        if (count == 0)
+        var total = response.Total;
+        if (total == 0)
         {
             AnsiConsole.MarkupLine("\n[yellow]Нічого не знайдено.[/]\n");
             return;
         }
 
-        AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено [blue]{count}[/] результат{Ending_UKR(count)}:");
+        AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено [blue]{total}[/] результат{Ending_UKR(total)}:");
 
         var items = response.Items;
         for (var i = 0; i < items.Count; i++)
         {
             var item = items[i];
-            var number = count > 1 ? (i + 1).ToString().PadLeft(2, ' ') + ". " : "    ";
+            var number = total > 1 ? (i + 1).ToString().PadLeft(2, ' ') + ". " : "    ";
             AnsiConsole.MarkupLineInterpolated($"\n{number}{item.Name} [blue]({item.Ch})[/]");
             AnsiConsole.MarkupLineInterpolated($"    [dim]{item.Year}[/]");
         }
@@ -87,7 +85,7 @@ public partial class Handler_MiU : IMangaResourceHandler
         // 2. create list
         // 3. if user scrolls to page with pending results - request this page
 
-        if (count == 1) await SendLink(items[0].Url);
+        if (total == 1) await SendLink(items[0].Url);
         else
         {
             var nothing = "[нічого]".EscapeMarkup();
@@ -105,22 +103,35 @@ public partial class Handler_MiU : IMangaResourceHandler
             {
                 AnsiConsole.MarkupLine("\n[yellow]Розумію...[/]\n");
             }
-            else await SendLink(items.First(x => choice == x.Name.EscapeMarkup()).GetAbsURL());
+            else
+            {
+                var item = items.First(x => choice == x.Name.EscapeMarkup());
+                await SendLink(item.GetAbsURL());
+            }
         }
 
         return;
 
         async Task SendLink(string url)
         {
-            if (print)
+            var copy_failed = false;
+            var copy = result.GetValueForOption(Builder_Root.Op_PrintUrl) == false;
+            if (copy)
             {
+                try
+                {
+                    await ClipboardService.SetTextAsync(url);
+                    AnsiConsole.MarkupLine("\n[yellow]Посилання скопійовано до буферу обміну![/]\n");
+                }
+                catch
+                {
+                    AnsiConsole.MarkupLine("\n[dim]Не вдалося скопіювати посилання.[/]");
+                    copy_failed = true;
+                }
+            }
+
+            if (!copy || copy_failed)
                 AnsiConsole.MarkupLine($"\n[yellow]Посилання:[/]\n[deeppink3]{url.EscapeMarkup()}[/]\n");
-            }
-            else
-            {
-                await ClipboardService.SetTextAsync(url);
-                AnsiConsole.MarkupLine("\n[yellow]Посилання скопійовано до буферу обміну![/]\n");
-            }
         }
     }
 

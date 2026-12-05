@@ -28,7 +28,7 @@ public class RootCommandHandler(List<IMangaRequestHandler> MangaHandlers) : ICom
         }
 
         AnsiConsole.MarkupLine("\nПеревірте [fuchsia]URL[/]. Поточна версія програми підтримує лише наступні ресурси:\n");
-        AnsiConsole.MarkupLine(string.Join('\n', MangaHandlers.Select(x => $" - [deeppink3]{x.MANGA_WEBSITE}[/]")));
+        AnsiConsole.MarkupLine(string.Join('\n', MangaHandlers.Select(x => $" - [deeppink3]{x.Supported_URL}[/]")));
         AnsiConsole.WriteLine();
 
         return -1;

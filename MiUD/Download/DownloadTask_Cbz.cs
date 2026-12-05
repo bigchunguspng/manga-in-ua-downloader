@@ -1,5 +1,5 @@
 using System.IO.Compression;
-using MiUD.CLI.ConsoleExtensions;
+using MiUD.CLI.Spectre;
 using Spectre.Console;
 
 namespace MiUD.Download;

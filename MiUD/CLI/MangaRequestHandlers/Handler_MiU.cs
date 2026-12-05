@@ -1,6 +1,6 @@
 using System.CommandLine.Invocation;
 using System.Text.RegularExpressions;
-using MiUD.CLI.ConsoleExtensions;
+using MiUD.CLI.Spectre;
 using MiUD.Download;
 using MiUD.MiU;
 using Spectre.Console;
@@ -9,7 +9,7 @@ using Root = MiUD.CLI.Commands.RootCommandBuilder;
 
 namespace MiUD.CLI.MangaRequestHandlers;
 
-public partial class MangaInUaHandler : IMangaRequestHandler
+public partial class Handler_MiU : IMangaRequestHandler
 {
     private readonly Regex
         _r_url = new(@"^https?:\/\/manga\.in\.ua\/(?:(?:mangas)|(?:chapters))\/\S+");
@@ -25,7 +25,7 @@ public partial class MangaInUaHandler : IMangaRequestHandler
     private bool   ListChapters, ListSelected;
     private string URL = null!;
 
-    public string MANGA_WEBSITE => MiU_Client.URL;
+    public string Supported_URL => MiU_Client.URL;
 
     public bool CanHandleThis(string url) => _r_url.IsMatch(url);
 

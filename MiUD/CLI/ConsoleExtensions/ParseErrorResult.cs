@@ -10,14 +10,15 @@ public class ParseErrorResult(HelpBuilder help) : IInvocationResult
     /// <inheritdoc />
     public void Apply(InvocationContext context)
     {
-        if (context.ParseResult.Tokens.Count == 0) // 0 args >> show help
+        var result = context.ParseResult;
+        if (result.Tokens.Count == 0) // 0 args >> show help
         {
             var helpContext = new HelpContext
             (
                 help,
-                context.ParseResult.CommandResult.Command,
+                result.CommandResult.Command,
                 context.Console.Out.CreateTextWriter(),
-                context.ParseResult
+                result
             );
 
             help.Write(helpContext);
@@ -26,12 +27,12 @@ public class ParseErrorResult(HelpBuilder help) : IInvocationResult
         }
         else // tell about error(s)
         {
-            foreach (var error in context.ParseResult.Errors)
+            foreach (var error in result.Errors)
             {
                 AnsiConsole.MarkupLine($"[red]{error.Message.EscapeMarkup()}[/]");
             }
 
-            AnsiConsole.MarkupLine("\nВикористайте опцію [yellow]--help[/] для перегляду довідки.\n");
+            AnsiConsole.MarkupLine("\nВикористайте опцію [yellow]-?[/] / [yellow]--help[/] для перегляду довідки.\n");
 
             context.ExitCode = 1;
         }

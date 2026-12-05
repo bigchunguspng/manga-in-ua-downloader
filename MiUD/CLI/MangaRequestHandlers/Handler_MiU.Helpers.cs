@@ -5,7 +5,7 @@ using Spectre.Console.Rendering;
 
 namespace MiUD.CLI.MangaRequestHandlers;
 
-public partial class MangaInUaHandler
+public partial class Handler_MiU
 {
     #region USER INTERFACE
 
@@ -96,11 +96,11 @@ public partial class MangaInUaHandler
     {
         var columns = new ProgressColumn[]
         {
-            new TaskNameColumn(),
-            new ProgressBarColumn { CompletedStyle = Color.Olive },
+            new        TaskNameColumn(),
+            new     ProgressBarColumn { CompletedStyle = Color.Olive },
             new PagesDownloadedColumn(),
-            new SpinnerColumn(),
-            new TaskStatusColumn(),
+            new         SpinnerColumn(),
+            new      TaskStatusColumn(),
         };
         return AnsiConsole.Progress().Columns(columns);
     }
@@ -116,11 +116,10 @@ public partial class MangaInUaHandler
 
     private string ReadableExceptionText(Exception e)
     {
-#if DEBUG
-        return $"\n[white]{e.GetType().Name}:[/] [red]{e.Message.EscapeMarkup()}[/]\n[dim]{e.StackTrace}[/]\n";
-#else
-            return $"\n[white]{e.GetType().Name}:[/] [red]{e.Message.EscapeMarkup()}[/]\n";
-#endif
+        var name    = e.GetType().Name.EscapeMarkup();
+        var message = e.Message       .EscapeMarkup();
+        var stack   = e.StackTrace    .EscapeMarkup();
+        return $"\n[white]{name}:[/] [red]{message}[/]\n[dim]{stack}[/]\n";
     }
 
     private string EXCEPTION_AS_REASON(Exception? e)

@@ -6,9 +6,9 @@ using MiUD.CLI.Commands;
 using MiUD.CLI.ConsoleExtensions;
 using MiUD.CLI.MangaRequestHandlers;
 
-var requestHandlers = new List<IMangaRequestHandler> { new MangaInUaHandler() };
-var handler = new RootCommandHandler(requestHandlers);
-var command = RootCommandBuilder.Build(handler);
+var mangaHandlers = new List<IMangaRequestHandler> { new Handler_MiU() };
+var handler = new RootCommandHandler(mangaHandlers);
+var command =     RootCommandBuilder.Build(handler);
 var parser  = new CommandLineBuilder(command)
     .UseLocalizationResources(Localization.Instance)
     .UseVersion("-!", "--version")

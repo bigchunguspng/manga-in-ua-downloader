@@ -4,7 +4,7 @@ namespace MiUD.CLI.MangaRequestHandlers;
 
 public interface IMangaRequestHandler : ICommandHandler
 {
-    string MANGA_WEBSITE { get; }
+    string Supported_URL { get; }
 
     bool CanHandleThis(string url);
 

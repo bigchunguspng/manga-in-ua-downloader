@@ -107,7 +107,7 @@ public class Builder_Help(LocalizationResources localization)
             }
 
             displayOptionTitle = displayOptionTitle || command.Options.Any(x => !x.IsHidden);
-                
+
             if (displayOptionTitle)
             {
                 yield return LocalizationResources.HelpUsageOptions();
@@ -234,7 +234,7 @@ public class Builder_Help(LocalizationResources localization)
             }
             column2Width = windowWidth - column1Width - Indent.Length - Indent.Length;
         }
-            
+
         foreach (var row in items)
         {
             var column1Parts = WrapText(row.FirstColumnText,  column1Width);
@@ -330,7 +330,7 @@ public class Builder_Help(LocalizationResources localization)
         }
 
         return column1;
-            
+
 
         (string Prefix, string Alias) PrefixAndAlias(string a)
         {
@@ -396,7 +396,7 @@ public class Builder_Help(LocalizationResources localization)
 
                         i += length;
                     }
-                        
+
                     string RenderMarkup(string substring) // i = start of substring
                     {
                         List<(int start, int length, Style style)> list = new();
@@ -432,7 +432,7 @@ public class Builder_Help(LocalizationResources localization)
         }
     }
 }
-    
+
 internal sealed class ParentNode
 {
     internal ParentNode(Symbol? symbol) => Symbol = symbol;

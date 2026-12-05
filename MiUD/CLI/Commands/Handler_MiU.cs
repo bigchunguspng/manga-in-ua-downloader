@@ -15,7 +15,7 @@ public partial class Handler_MiU : IMangaResourceHandler
         _r_url = new(@"^https?:\/\/manga\.in\.ua\/(?:(?:mangas)|(?:chapters))\/\S+");
 
     private readonly MiU_Client _client = new();
-        
+
     private float Chapter, FromChapter, ToChapter;
     private float Volume,  FromVolume,  ToVolume;
     private bool  MakeDirectory, Chapterize, Cbz;
@@ -70,7 +70,7 @@ public partial class Handler_MiU : IMangaResourceHandler
             AnsiConsole.MarkupLine("\n[yellow]Нічого не знайдено.[/]\n");
             return;
         }
-            
+
         AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено [blue]{count}[/] результат{Ending_UKR(count)}:");
 
         var items = response.Items;
@@ -215,7 +215,7 @@ public partial class Handler_MiU : IMangaResourceHandler
     private async Task Chapters_ListOrDownload()
     {
         AnsiConsole.MarkupLine($"Виконую команду [yellow][[{(ListSelected ? "перелік" : "завантаження")} декількох розділів]][/]");
-            
+
         string?               title    = null;
         MangaChaptersResponse response = null!;
 
@@ -311,7 +311,7 @@ public partial class Handler_MiU : IMangaResourceHandler
     private async Task SingleChapter_Download()
     {
         AnsiConsole.MarkupLine("Виконую команду [yellow][[завантаження одного розділу]][/]");
-            
+
         string       title   = null!;
         List<string> pages   = null!;
         MangaChapter chapter = null!;

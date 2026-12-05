@@ -14,7 +14,7 @@ public sealed class TaskNameColumn : ProgressColumn
             .Justify(Justify.Right);
     }
 }
-    
+
 public sealed class TaskStatusColumn : ProgressColumn
 {
     /// <inheritdoc/>
@@ -26,7 +26,7 @@ public sealed class TaskStatusColumn : ProgressColumn
             .Justify(Justify.Left);
     }
 }
-    
+
 public sealed class PagesDownloadedColumn : ProgressColumn
 {
     /// <inheritdoc/>

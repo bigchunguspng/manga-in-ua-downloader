@@ -133,7 +133,7 @@ public partial class Handler_MiU
             ? $"[blue]{count} розділ{Ending_UKR(count)}[/]:"
             : $"[blue]{count} розділ{Ending_UKR(count)}[/] манґи [yellow]\"{title.EscapeMarkup()}\"[/]:";
     }
-        
+
     private string DOWNLOAD_START(string path)
     {
         var dir = MakeDirectory

@@ -2,11 +2,11 @@ using System.CommandLine;
 using System.CommandLine.Parsing;
 using Spectre.Console;
 
-namespace MangaInUaDownloader.Utils.ConsoleExtensions
+namespace MiUD.CLI.ConsoleExtensions
 {
     public class Localization : LocalizationResources
     {
-        /// <summary> Gets a global instance of the <see cref="Localization"/> class. </summary>
+        /// Gets a global instance of the <see cref="Localization"/> class.
         public new static Localization Instance { get; } = new();
 
         public override string HelpUsageTitle() => "[gold1]Використання:[/]";

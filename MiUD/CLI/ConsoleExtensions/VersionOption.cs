@@ -1,11 +1,9 @@
 using System.CommandLine;
 
-namespace MangaInUaDownloader.Utils.ConsoleExtensions;
+namespace MiUD.CLI.ConsoleExtensions;
 
-public class VersionOption : Option<bool>
+public class VersionOption(string[] aliases) : Option<bool>(aliases)
 {
-    public VersionOption(string[] aliases) : base(aliases) { }
-
     public override string Description => Localization.Instance.VersionOptionDescription();
 
     public override bool Equals(object? obj) => obj is VersionOption;

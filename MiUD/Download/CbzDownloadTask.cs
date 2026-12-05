@@ -1,21 +1,12 @@
 using System.IO.Compression;
-using MangaInUaDownloader.Utils.ConsoleExtensions;
+using MiUD.CLI.ConsoleExtensions;
 using Spectre.Console;
 
-namespace MangaInUaDownloader.Downloaders
+namespace MiUD.Download
 {
-    /// <summary> Downloads all chapter's pages and adds them to a specified cbz-archive. </summary>
-    public class CbzDownloadTask : RawDownloadTask
+    /// Downloads all chapter's pages and adds them to a specified cbz-archive.
+    public class CbzDownloadTask(string filename, string root_directory) : RawDownloadTask
     {
-        private readonly string Filename;
-        private readonly string RootDirectory;
-
-        public CbzDownloadTask(string filename, string root)
-        {
-            Filename = filename;
-            RootDirectory = root;
-        }
-
         public override async Task Run(ProgressTask progress)
         {
             await base.Run(progress);
@@ -24,7 +15,7 @@ namespace MangaInUaDownloader.Downloaders
 
             var pattern = Chapterize ? "*.*" : $"{Chapter} - *.*";
             var pages = Directory.GetFiles(Location, pattern);
-            var archive = Path.Combine(RootDirectory, Filename);
+            var archive = Path.Combine(root_directory, filename);
 
             await AddPagesToArchive(pages, archive);
 
@@ -34,7 +25,7 @@ namespace MangaInUaDownloader.Downloaders
             progress.SetStatus("[green]Done ✓✓[/]");
         }
 
-        private async Task AddPagesToArchive(string[] pages, string archive)
+        private static async Task AddPagesToArchive(string[] pages, string archive)
         {
             try
             {

@@ -3,11 +3,11 @@ using System.CommandLine.Builder;
 using System.CommandLine.Help;
 using System.CommandLine.Invocation;
 using System.Reflection;
-using MangaInUaDownloader.Commands;
-using Spectre.Console;
 using System.Text.Json;
+using MiUD.CLI.Commands;
+using Spectre.Console;
 
-namespace MangaInUaDownloader.Utils.ConsoleExtensions;
+namespace MiUD.CLI.ConsoleExtensions;
 
 public static class CliConfigDumpster
 {

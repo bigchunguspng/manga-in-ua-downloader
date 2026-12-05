@@ -1,8 +1,8 @@
 using System.CommandLine.Invocation;
-using MangaInUaDownloader.MangaRequestHandlers;
+using MiUD.CLI.MangaRequestHandlers;
 using Spectre.Console;
 
-namespace MangaInUaDownloader.Commands
+namespace MiUD.CLI.Commands
 {
     public class RootCommandHandler : ICommandHandler
     {

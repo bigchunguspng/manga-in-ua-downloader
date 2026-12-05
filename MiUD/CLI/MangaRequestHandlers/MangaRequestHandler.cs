@@ -1,6 +1,6 @@
 using System.CommandLine.Invocation;
 
-namespace MangaInUaDownloader.MangaRequestHandlers
+namespace MiUD.CLI.MangaRequestHandlers
 {
     public abstract class MangaRequestHandler : ICommandHandler
     {

@@ -2,14 +2,13 @@ using System.CommandLine;
 using System.CommandLine.Help;
 using Spectre.Console;
 
-namespace MangaInUaDownloader.Utils.ConsoleExtensions
+namespace MiUD.CLI.ConsoleExtensions
 {
-    public class CustomHelpBuilder : HelpBuilder
+    public class CustomHelpBuilder(LocalizationResources localization, int maxWidth = int.MaxValue)
+        : HelpBuilder(localization, maxWidth)
     {
         private const string Indent = "  ";
-        
-        public CustomHelpBuilder(LocalizationResources localization, int maxWidth = int.MaxValue) : base(localization, maxWidth) { }
-        
+
         public override void Write(HelpContext context)
         {
             if (context is null) throw new ArgumentNullException(nameof(context));
@@ -23,7 +22,7 @@ namespace MangaInUaDownloader.Utils.ConsoleExtensions
             }
         }
 
-        /// <summary> Gets the default sections to be written for command line help. </summary>
+        /// Gets the default sections to be written for command line help.
         private IEnumerable<HelpSectionDelegate> GetLayout()
         {
             if (DrawLogo())
@@ -57,14 +56,14 @@ namespace MangaInUaDownloader.Utils.ConsoleExtensions
             }
         };
 
-        /// <summary> Writes a help section describing a command's synopsis. </summary>
+        /// Writes a help section describing a command's synopsis.
         private HelpSectionDelegate SynopsisSection() => ctx =>
         {
             var indent = DrawLogo() ? null : Indent;
             WriteHeading(indent, ctx.Command.Description);
         };
 
-        /// <summary> Writes a help section describing a command's usage. </summary>
+        /// Writes a help section describing a command's usage.
         private HelpSectionDelegate CommandUsageSection() => ctx =>
         {
             var usage = string.Join(" ", GetUsageParts(ctx.Command).Where(x => !string.IsNullOrWhiteSpace(x)));
@@ -112,7 +111,7 @@ namespace MangaInUaDownloader.Utils.ConsoleExtensions
             }
         };
 
-        ///  <summary> Writes a help section describing a command's arguments.  </summary>
+        ///  Writes a help section describing a command's arguments. 
         private HelpSectionDelegate CommandArgumentsSection() => ctx =>
         {
             var commandArguments = GetCommandArgumentRows(ctx.Command, ctx).ToArray();
@@ -131,7 +130,7 @@ namespace MangaInUaDownloader.Utils.ConsoleExtensions
         };
 
 
-        ///  <summary> Writes a help section describing a command's options.  </summary>
+        ///  Writes a help section describing a command's options. 
         private HelpSectionDelegate OptionsSection() => ctx =>
         {
             // by making this logic more complex, we were able to get some nice perf wins elsewhere
@@ -179,7 +178,7 @@ namespace MangaInUaDownloader.Utils.ConsoleExtensions
             AnsiConsole.WriteLine();
         };
 
-        ///  <summary> Writes a help section describing a command's subcommands.  </summary>
+        ///  Writes a help section describing a command's subcommands. 
         /*private HelpSectionDelegate SubcommandsSection() => ctx =>
         {
             var subcommands = ctx.Command.Subcommands.Where(x => !x.IsHidden).Select(x => GetTwoColumnRow(x, ctx)).ToArray();

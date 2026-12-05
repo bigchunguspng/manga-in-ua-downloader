@@ -1,11 +1,11 @@
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace MangaInUaDownloader.Utils.ConsoleExtensions
+namespace MiUD.CLI.ConsoleExtensions
 {
     public sealed class TaskNameColumn : ProgressColumn
     {
-        /// <summary> Gets or sets the alignment of the task name. </summary>
+        /// Gets or sets the alignment of the task name.
         public Justify Alignment { get; set; } = Justify.Right;
 
         /// <inheritdoc/>
@@ -17,7 +17,7 @@ namespace MangaInUaDownloader.Utils.ConsoleExtensions
     
     public sealed class TaskStatusColumn : ProgressColumn
     {
-        /// <summary> Gets or sets the alignment of the task status. </summary>
+        /// Gets or sets the alignment of the task status.
         public Justify Alignment { get; set; } = Justify.Left;
 
         /// <inheritdoc/>

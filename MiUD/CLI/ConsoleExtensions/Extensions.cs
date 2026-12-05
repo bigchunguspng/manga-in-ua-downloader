@@ -1,10 +1,17 @@
 using System.CommandLine;
 using Spectre.Console;
 
-namespace MangaInUaDownloader.Utils.ConsoleExtensions
+namespace MiUD.CLI.ConsoleExtensions
 {
     public static class Extensions
     {
+        // STATUS
+
+        public static void SetStatus(this StatusContext context, string status, string color = "default")
+        {
+            context.Status = $"[{color}]{status}[/]";
+        }
+
         // PROGRESS TASK
 
         public static string GetStatus(this ProgressTask task)

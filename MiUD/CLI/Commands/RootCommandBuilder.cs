@@ -1,7 +1,7 @@
 using System.CommandLine;
 using System.CommandLine.Invocation;
 
-namespace MangaInUaDownloader.Commands
+namespace MiUD.CLI.Commands
 {
     public static class RootCommandBuilder
     {

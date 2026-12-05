@@ -3,14 +3,10 @@ using System.CommandLine.Invocation;
 using System.CommandLine.IO;
 using Spectre.Console;
 
-namespace MangaInUaDownloader.Utils.ConsoleExtensions;
+namespace MiUD.CLI.ConsoleExtensions;
 
-public class ParseErrorResult : IInvocationResult
+public class ParseErrorResult(HelpBuilder help) : IInvocationResult
 {
-    private readonly HelpBuilder _help;
-
-    public ParseErrorResult(HelpBuilder help) => _help = help;
-
     /// <inheritdoc />
     public void Apply(InvocationContext context)
     {
@@ -18,13 +14,13 @@ public class ParseErrorResult : IInvocationResult
         {
             var helpContext = new HelpContext
             (
-                _help,
+                help,
                 context.ParseResult.CommandResult.Command,
                 context.Console.Out.CreateTextWriter(),
                 context.ParseResult
             );
 
-            _help.Write(helpContext);
+            help.Write(helpContext);
 
             context.ExitCode = 0;
         }

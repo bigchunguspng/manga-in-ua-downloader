@@ -1,6 +1,6 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MangaInUaDownloader", "MangaInUaDownloader\MangaInUaDownloader.csproj", "{773903CB-0322-4DCC-861D-FAA7CFE54A31}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiUD", "MiUD\MiUD.csproj", "{773903CB-0322-4DCC-861D-FAA7CFE54A31}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

@@ -1,8 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.RegularExpressions;
-using MangaInUaDownloader.Model;
 
-namespace MangaInUaDownloader.Services;
+namespace MiUD.MiU;
 
 public class MiU_Client
 {

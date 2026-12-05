@@ -1,9 +1,9 @@
-using MangaInUaDownloader.Utils.ConsoleExtensions;
+using MiUD.CLI.ConsoleExtensions;
 using Spectre.Console;
 
-namespace MangaInUaDownloader.Downloaders
+namespace MiUD.Download
 {
-    /// <summary> Downloads all chapter's pages to a specified location in a raw format. </summary>
+    /// Downloads all chapter's pages to a specified location in a raw format.
     public class RawDownloadTask : DownloadTask
     {
         private static readonly HttpClient _client = new();

@@ -17,20 +17,20 @@ public static class Builder_Root
     private static readonly Command          Cmd_Root = new("MiUD");
     public  static readonly Argument<string> Arg_URL  = new("URL");
 
-    public static readonly Option<float>  Op_Chapter          = new(["-c",       "--chapter"], _ => float.MinValue);
-    public static readonly Option<float>  Op_ChapterFrom      = new(["-fc", "--from-chapter"], _ => float.MinValue);
-    public static readonly Option<float>  Op_ChapterTo        = new(["-tc",   "--to-chapter"], _ => float.MaxValue);
+    public static readonly Option<float>  Op_Chapter          = new(["-c",       "--chapter"], () => float.MinValue);
+    public static readonly Option<float>  Op_ChapterFrom      = new(["-fc", "--from-chapter"], () => float.MinValue);
+    public static readonly Option<float>  Op_ChapterTo        = new(["-tc",   "--to-chapter"], () => float.MaxValue);
 
-    public static readonly Option<float>  Op_Volume           = new(["-v",       "--volume"],  _ => float.MinValue);
-    public static readonly Option<float>  Op_VolumeFrom       = new(["-fv", "--from-volume"],  _ => float.MinValue);
-    public static readonly Option<float>  Op_VolumeTo         = new(["-tv",   "--to-volume"],  _ => float.MaxValue);
+    public static readonly Option<float>  Op_Volume           = new(["-v",       "--volume"],  () => float.MinValue);
+    public static readonly Option<float>  Op_VolumeFrom       = new(["-fv", "--from-volume"],  () => float.MinValue);
+    public static readonly Option<float>  Op_VolumeTo         = new(["-tv",   "--to-volume"],  () => float.MaxValue);
 
     public static readonly Option<string> Op_Title            = new(["-t",  "--title"]);
     public static readonly Option<bool>   Op_Directory        = new(["-d",  "--directory"]);
     public static readonly Option<bool>   Op_Chapterize       = new(["-cp", "--chapterize"]);
 
     public static readonly Option<bool>   Op_Cbz              = new(["-z",  "--cbz"]);
-    public static readonly Option<int>    Op_Wait             = new(["-w",  "--wait"], _ => 0);
+    public static readonly Option<int>    Op_Wait             = new(["-w",  "--wait"], () => 0);
 
     public static readonly Option<string> Op_OnlyTranslator   = new(["-o",  "--only-translator"]);
     public static readonly Option<string> Op_PreferTranslator = new(["-p",  "--prefer-translator"]);

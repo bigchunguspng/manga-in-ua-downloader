@@ -20,7 +20,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <PackageReference Include="Spectre.Console" Version="0.52.0" />
+      <PackageReference Include="Spectre.Console" Version="0.57.0" />
       <PackageReference Include="System.CommandLine.Hosting" Version="0.4.0-alpha.22272.1" />
       <PackageReference Include="TextCopy" Version="6.2.1" />
     </ItemGroup>

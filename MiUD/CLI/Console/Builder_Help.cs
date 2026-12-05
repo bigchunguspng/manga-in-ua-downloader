@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.CommandLine.Help;
 using Spectre.Console;
+using Spectre.Console.Rendering;
 
 namespace MiUD.CLI.Console;
 

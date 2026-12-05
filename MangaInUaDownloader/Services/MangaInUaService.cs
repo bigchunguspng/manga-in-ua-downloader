@@ -116,7 +116,7 @@ namespace MangaInUaDownloader.Services
             {
                 if (c.Title.Contains(ALT))
                 {
-                    c.IsAlternative = true;
+                    c.IsAlt = true;
                     c.Title = chapters.First(x => x.Chapter.Equals(c.Chapter) && !x.Title.Contains(ALT)).Title;
                 }
                 else
@@ -249,7 +249,7 @@ namespace MangaInUaDownloader.Services
             };
         }
 
-        private bool IsMainTranslation(MangaChapter x) => !x.IsAlternative;
+        private bool IsMainTranslation(MangaChapter x) => !x.IsAlt;
 
         private bool TranslatedBy(MangaChapter chapter, string translator)
         {

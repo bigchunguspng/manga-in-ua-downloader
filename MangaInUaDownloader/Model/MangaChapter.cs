@@ -2,13 +2,15 @@ namespace MangaInUaDownloader.Model
 {
     public class MangaChapter
     {
-        public int    Volume;
+        public float  Volume;
         public float  Chapter;
         public string Title      = null!;
         public string URL        = null!;
         public string Translator = null!;
-        public bool   IsAlternative;
+        public bool   IsAlt;
+
+        public bool   IsMainTranslation => !IsAlt;
     }
 
-    public record MangaChapterNumber(int Volume, float Chapter);
+    public record MangaChapterNumber(float Volume, float Chapter);
 }

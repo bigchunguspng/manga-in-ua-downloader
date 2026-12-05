@@ -8,7 +8,6 @@ using MangaInUaDownloader.Utils.ConsoleExtensions;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 using TextCopy;
-using Range = MangaInUaDownloader.Utils.Range;
 using Root = MangaInUaDownloader.Commands.RootCommandBuilder;
 
 namespace MangaInUaDownloader.MangaRequestHandlers
@@ -16,8 +15,8 @@ namespace MangaInUaDownloader.MangaRequestHandlers
     public class MangaInUaHandler : MangaRequestHandler
     {
         private readonly Regex _url = new(@"^https?:\/\/manga\.in\.ua\/(?:(?:mangas)|(?:chapters))\/\S+");
-        
-        private readonly IMangaService _mangaService;
+
+        private readonly MiU_Client _client = new();
         
         private float Chapter, FromChapter, ToChapter;
         private int Volume, FromVolume, ToVolume;
@@ -30,7 +29,7 @@ namespace MangaInUaDownloader.MangaRequestHandlers
 
         public MangaInUaHandler(IMangaService mangaService)
         {
-            _mangaService = mangaService;
+            // _mangaService = mangaService;
         }
 
         public override string MANGA_WEBSITE => "https://manga.in.ua";
@@ -59,13 +58,14 @@ namespace MangaInUaDownloader.MangaRequestHandlers
             var query = result.GetValueForArgument(Root.URLArg).ToString();
             var print = result.GetValueForOption(Root.PrintUrlOption);
 
-            List<MangaSearchResult> results = null!;
-            AnsiConsole.Status().Start("...", ctx =>
+            MangaSearchResponse response = null!;
+            await AnsiConsole.Status().StartAsync("...", async ctx =>
             {
-                results = _mangaService.Search(query, DefaultStatus(ctx)).Result;
+                DefaultStatus(ctx).SetStatus("Пошук...");
+                response = await _client.Search(query);
             });
 
-            var count = results.Count;
+            var count = response.Total;
             if (count == 0)
             {
                 AnsiConsole.MarkupLine("\n[yellow]Нічого не знайдено.[/]\n");
@@ -74,33 +74,39 @@ namespace MangaInUaDownloader.MangaRequestHandlers
             
             AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено [blue]{count}[/] результат{Ending_UKR(count)}:");
 
-            for (var i = 0; i < count; i++)
+            var items = response.Items;
+            for (var i = 0; i < items.Count; i++)
             {
-                var item = results[i];
+                var item = items[i];
                 var number = count > 1 ? (i + 1).ToString().PadLeft(2, ' ') + ". " : "    ";
-                AnsiConsole.MarkupLineInterpolated($"\n{number}{item.TitleUkr} [blue]({item.Progress})[/]");
-                AnsiConsole.MarkupLineInterpolated($"    [dim]{item.TitleEng}[/]");
+                AnsiConsole.MarkupLineInterpolated($"\n{number}{item.Name} [blue]({item.Ch})[/]");
+                AnsiConsole.MarkupLineInterpolated($"    [dim]{item.Year}[/]");
             }
 
-            if (count == 1) await SendLink(results[0].URL);
+            // todo total vs count
+            // 1. search query, cache results & total
+            // 2. create list
+            // 3. if user scrolls to page with pending results - request this page
+
+            if (count == 1) await SendLink(items[0].Url);
             else
             {
                 var nothing = "[нічого]".EscapeMarkup();
                 var selection = new SelectionPrompt<string>()
                 {
                     Title = "[yellow]\nОберіть те, що вас цікавить:[/]",
-                    PageSize = 12,
+                    PageSize = 10,
                     MoreChoicesText = "[dim](Прокрутіть вниз, щоб побачити більше варіантів)[/]"
                 };
-                selection.AddChoices(results.Select(x => x.TitleUkr.EscapeMarkup()));
+                selection.AddChoices(items.Select(x => x.Name.EscapeMarkup()));
                 selection.AddChoice(nothing);
 
-                var choise = AnsiConsole.Prompt(selection);
-                if (choise == nothing)
+                var choice = AnsiConsole.Prompt(selection);
+                if (choice == nothing)
                 {
                     AnsiConsole.MarkupLine("\n[yellow]Розумію...[/]\n");
                 }
-                else await SendLink(results.First(x => choise == x.TitleUkr.EscapeMarkup()).URL);
+                else await SendLink(items.First(x => choice == x.Name.EscapeMarkup()).GetAbsURL());
             }
 
             return;
@@ -160,14 +166,14 @@ namespace MangaInUaDownloader.MangaRequestHandlers
             Translator = ot ?? pt;
             DownloadOtherTranslators = ot is null;
 
-            if      (_mangaService.IsChapterURL(URL))
+            if      (MiU_Client.IsChapterPageURL(URL))
             {
                 await DownloadSingleChapter();
             }
-            else if (_mangaService.IsMangaURL(URL))
+            else if (MiU_Client.IsMangaPageURL(URL))
             {
-                if (ListChapters) await ListAvailableChapters();
-                else              await DownloadChapters();
+                if (ListChapters) await ListAllChapters();
+                else              await DownloadOrListChapters();
             }
             else return 1;
 
@@ -175,28 +181,34 @@ namespace MangaInUaDownloader.MangaRequestHandlers
         }
 
 
-        private async Task ListAvailableChapters()
+        // WORKS!
+        private async Task ListAllChapters()
         {
             AnsiConsole.MarkupLine("Виконую команду [yellow][[перелік всіх розділів]][/]");
-            
-            List<List<MangaChapter>> transtalions = null!;
-            string title = null!;
+
+            string? title = null;
+            MangaChaptersResponse response = null!; 
 
             await AnsiConsole.Status().StartAsync("...", async ctx =>
             {
-                var status = DefaultStatus(ctx);
-                transtalions = await _mangaService.GetTranslations(URL, status);
-                title        = await _mangaService.GetMangaTitle  (URL, status);
+                DefaultStatus(ctx).SetStatus("Отримання інформації...");
+                var manga_id = MiU_Client.GetMangaId(URL);
+                var task_response = _client.GetChapters(manga_id);
+                var task_title    = _client.GetMangaTitle(URL);
+                await Task.WhenAll(task_response, task_title);
+                response = await task_response;
+                title    = await task_title;
             });
 
-            var chapters = transtalions.Select(x => x[0]).ToList();
+            var chapters     = MiU_Logic.GetChaptersToDownload   (response.Chapters).ToList();
+            var translations = MiU_Logic.GetTranslationsByChapter(response.Chapters);
 
-            AnsiConsole.MarkupLine($"\nЗнайдено {N_CHAPTERS_OF_THIS_MANGA(chapters.Count, title)}");
-            AnsiConsole.Write(ChaptersFoundTable(chapters, transtalions));
+            AnsiConsole.MarkupLine($"\nЗнайдено {N_CHAPTERS_OF_THIS_MANGA(response.Count, title)}");
+            AnsiConsole.Write(ChaptersFoundTable(chapters, translations));
         }
 
-
-        private async Task DownloadChapters()
+        // WORKS!
+        private async Task DownloadOrListChapters()
         {
             AnsiConsole.MarkupLine($"Виконую команду [yellow][[{(ListSelected ? "перелік" : "завантаження")} декількох розділів]][/]");
             
@@ -205,15 +217,17 @@ namespace MangaInUaDownloader.MangaRequestHandlers
 
             await AnsiConsole.Status().StartAsync("...", async ctx =>
             {
-                var status = DefaultStatus(ctx);
+                DefaultStatus(ctx).SetStatus("Отримання інформації...");
                 var options = new MangaDownloadOptions
                 (
                     Chapter < 0 ? new RangeF(FromChapter, ToChapter) : new RangeF(Chapter, Chapter),
-                    Volume  < 0 ? new Range (FromVolume,  ToVolume ) : new Range (Volume,  Volume ),
+                    Volume  < 0 ? new RangeF(FromVolume,  ToVolume ) : new RangeF(Volume,  Volume ),
                     Translator, DownloadOtherTranslators
                 );
-                chapters     = (await _mangaService.GetChapters  (URL, status, options)).ToList();
-                displayTitle =  await _mangaService.GetMangaTitle(URL, status);
+                var manga_id = MiU_Client.GetMangaId(URL);
+                var response = await _client.GetChapters(manga_id);
+                displayTitle = await _client.GetMangaTitle(URL);
+                chapters     = MiU_Logic.GetChaptersToDownload(response.Chapters, options).ToList();
             });
 
             if (chapters.Count == 0)
@@ -256,7 +270,7 @@ namespace MangaInUaDownloader.MangaRequestHandlers
                             }
 
                             progress = NewChapterProgressTask(ctx, chapter);
-                            var pages = await _mangaService.GetChapterPages(chapter.URL, new ProgressStatus(progress));
+                            var pages = await _client.GetChapterPages(chapter.URL);
 
                             DownloadTask downloader = Cbz
                                 ? new CbzDownloadTask(CbzFileName(title, chapter), root)
@@ -286,6 +300,7 @@ namespace MangaInUaDownloader.MangaRequestHandlers
         }
 
 
+        // WORKS!
         private async Task DownloadSingleChapter()
         {
             AnsiConsole.MarkupLine("Виконую команду [yellow][[завантаження одного розділу]][/]");
@@ -296,10 +311,10 @@ namespace MangaInUaDownloader.MangaRequestHandlers
 
             await AnsiConsole.Status().StartAsync("...", async ctx =>
             {
-                var status = DefaultStatus(ctx);
-                pages   =          await _mangaService.GetChapterPages  (URL, status);
-                chapter =          await _mangaService.GetChapterDetails(URL, status);
-                title   = Title ?? await _mangaService.GetMangaTitle    (URL, status);
+                DefaultStatus(ctx).SetStatus("Отримання інформації...");
+                pages   =          await _client.GetChapterPages  (URL);
+                chapter =          await _client.GetChapterDetails(URL);
+                title   = Title ?? await _client.GetMangaTitle    (URL);
             });
 
             var root = GetRootDirectory(title);
@@ -330,11 +345,11 @@ namespace MangaInUaDownloader.MangaRequestHandlers
 
         private StatusStatus DefaultStatus(StatusContext ctx) => new(ctx, "yellow");
 
-        private string GetVolumeBoxPart(int number, bool first, bool last)
+        private string GetVolumeBoxPart(float volume, bool first, bool last)
         {
             if (first)
             {
-                var s = number.ToString();
+                var   s = $"{volume}";
                 return last
                     ? s.PadLeft(3, '─').PadRight(4, '─')
                     : s.PadLeft(2, '─').PadRight(3, '┐').PadLeft(4, '┌');
@@ -343,7 +358,7 @@ namespace MangaInUaDownloader.MangaRequestHandlers
             else       return "└──┘";
         }
 
-        private string GetChapterRowStyle(List<int> volumes, int volume)
+        private string GetChapterRowStyle(List<float> volumes, float volume)
         {
             return volumes.Count == 1
                 ? "default"
@@ -388,6 +403,10 @@ namespace MangaInUaDownloader.MangaRequestHandlers
 
                 if (altsPassed)
                 {
+                    if (i >= translationsByChapter.Count)
+                    {
+                        Console.WriteLine("BALLS");
+                    }
                     var translations = translationsByChapter![i];
                     if (translations.Count > 1)
                     {
@@ -434,7 +453,11 @@ namespace MangaInUaDownloader.MangaRequestHandlers
 
         private string ReadableExceptionText(Exception e)
         {
+#if DEBUG
+            return $"\n[white]{e.GetType().Name}:[/] [red]{e.Message.EscapeMarkup()}[/]\n[dim]{e.StackTrace}[/]\n";
+#else
             return $"\n[white]{e.GetType().Name}:[/] [red]{e.Message.EscapeMarkup()}[/]\n";
+#endif
         }
 
         private string EXCEPTION_AS_REASON(Exception? e)
@@ -442,9 +465,11 @@ namespace MangaInUaDownloader.MangaRequestHandlers
             return e is null ? " невідома\n" : $"\n{ReadableExceptionText(e)}";
         }
 
-        private string N_CHAPTERS_OF_THIS_MANGA(int count, string title)
+        private string N_CHAPTERS_OF_THIS_MANGA(int count, string? title)
         {
-            return $"[blue]{count} розділ{Ending_UKR(count)}[/] манґи [yellow]\"{title.EscapeMarkup()}\"[/]:";
+            return title is null
+                ? $"[blue]{count} розділ{Ending_UKR(count)}[/]:"
+                : $"[blue]{count} розділ{Ending_UKR(count)}[/] манґи [yellow]\"{title.EscapeMarkup()}\"[/]:";
         }
         
         private string DOWNLOAD_START(string path)
@@ -474,7 +499,7 @@ namespace MangaInUaDownloader.MangaRequestHandlers
                 : Environment.CurrentDirectory;
         }
 
-        private string VolumeDirectoryName(int i) => $"Том {i}";
+        private string VolumeDirectoryName(float n) => $"Том {n}";
 
         private string ChapterDirectoryName(MangaChapter chapter)
         {

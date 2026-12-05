@@ -1,0 +1,183 @@
+﻿using System.Text.Json;
+using System.Text.RegularExpressions;
+using MangaInUaDownloader.Model;
+
+namespace MangaInUaDownloader.Services;
+
+public class MiU_Client
+{
+    public const string URL = "https://manga.in.ua";
+
+    private readonly HttpClient _client = new()
+    {
+        BaseAddress = new Uri(URL),
+    };
+
+    private static readonly Regex
+        _r_chapter_page = new(@"<figure\s+class=""rp""\s+data-page="".+?"">\s*<img\s+src=""(.+?)"""),
+        _r_title_m_page = new(@"<h1\s+class=""mt-title"">\s*(.+?)\s*</h1>"),
+        _r_title_c_page = new(@"<b\s+class=""rd-back__title"">\s*(.+?)\s*</b>"),
+        _r_other_c_page = new(@"<span\s+class=""rd-back__ch"">\s*[Рр]озділ\s+(.+?),\s+[Тт]ом\s+(.+?)(?:\s+[—-]\s+(.+?))?\s*</span>"),
+        _r_url_manga_id = new(@"^https?:\/\/manga\.in\.ua\/mangas\/\S+?\/(\d+)"),
+        _r_url_manga    = new(@"^https?:\/\/manga\.in\.ua\/mangas\/\S+"),
+        _r_url_chapter  = new(@"^https?:\/\/manga\.in\.ua\/chapters\/\S+");
+
+    public static bool   IsMangaPageURL(string url) => _r_url_manga  .IsMatch(url);
+    public static bool IsChapterPageURL(string url) => _r_url_chapter.IsMatch(url);
+
+    private static readonly JsonSerializerOptions JsonOps = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    };
+
+    // LOGIC (simple)
+
+    public static int
+        GetMangaId
+        (string manga_url)
+    {
+        var    match = _r_url_manga_id.Match(manga_url);
+        return match.Success && int.TryParse(match.Groups[1].Value, out var id)
+            ? id
+            : throw new Exception("Failed to extract manga id from URL.");
+    }
+
+    public static string
+        GetAbsoluteURL
+        (string url)
+    {
+        return url.StartsWith(URL) ? url : $"{URL}{url}";
+    }
+
+    // LOGIC (HTTP calls)
+
+    public async Task<MangaSearchResponse>
+        Search
+        (string query, int page = 1)
+    {
+        var response = await _client.GetAsync
+            ($"/engine/ajax/mgsearch.php?mode=page&q={query}&page={page}");
+        response.EnsureSuccessStatusCode();
+        var json = await response.Content.ReadAsStringAsync();
+        var data = JsonSerializer.Deserialize<MangaSearchResponse>(json, JsonOps);
+        return data ?? throw new Exception("Failed to parse API response.");
+    }
+
+    public async Task<MangaChaptersResponse>
+        GetChapters
+        (string manga_url)
+    {
+        var manga_id = GetMangaId(manga_url);
+        return await GetChapters(manga_id);
+    }
+
+    public async Task<MangaChaptersResponse>
+        GetChapters
+        (int manga_id)
+    {
+        var response = await _client.PostAsync
+            ($"/engine/ajax/controller.php?mod=mgchapters&news_id={manga_id}", null);
+        response.EnsureSuccessStatusCode();
+        var json = await response.Content.ReadAsStringAsync();
+        var data = JsonSerializer.Deserialize<MangaChaptersResponse>(json, JsonOps);
+        return data ?? throw new Exception("Failed to parse API response.");
+    }
+
+    public async Task<List<string>>
+        GetChapterPages
+        (string chapter_url)
+    {
+        // todo test with both full and relative urls
+
+        var response = await _client.GetAsync(chapter_url);
+        response.EnsureSuccessStatusCode();
+        var html = await response.Content.ReadAsStringAsync();
+
+        var matches = _r_chapter_page.Matches(html);
+        return matches.Select(x => $"{URL}{x.Groups[1].Value}").ToList();
+    }
+
+    public async Task<string?>
+        GetMangaTitle
+        (string url)
+    {
+        var response = await _client.GetAsync(url);
+        response.EnsureSuccessStatusCode();
+        var html = await response.Content.ReadAsStringAsync();
+
+        var regex = IsMangaPageURL(url)
+            ? _r_title_m_page
+            : _r_title_c_page;
+
+        var    match = regex.Match(html);
+        return match.Success
+            ?  match.Groups[1].Value
+            : null;
+    }
+
+    public async Task<MangaChapter>
+        GetChapterDetails
+        (string chapter_url)
+    {
+        var response = await _client.GetAsync(chapter_url);
+        response.EnsureSuccessStatusCode();
+        var html = await response.Content.ReadAsStringAsync();
+
+        var match_t = _r_title_c_page.Match(html);
+        var match_o = _r_other_c_page.Match(html);
+        var chapter = new MangaChapter
+        {
+            Volume  = float.TryParse(match_o.Groups[2].Value, out var v) ? v : 1,
+            Chapter = float.TryParse(match_o.Groups[1].Value, out var c) ? c : 1,
+            Title   =                match_t.Groups[3].Value,
+            URL        = null!,
+            Translator = null!,
+            IsAlt      = false,
+        };
+
+        return chapter;
+    }
+}
+
+public class MangaSearchResponse
+{
+    public int                Total { get; set; }
+    public int                Pages { get; set; }
+    public List<MangaDetails> Items { get; set; }
+}
+
+public class MangaDetails
+{
+    public int    Id    { get; set; } // 189,
+    public string Name  { get; set; } // "Доктор Стоун",
+    public string Alt   { get; set; } // "",
+    public string Type  { get; set; } // "Манґа",
+    public string St    { get; set; } // "Триває",
+    public string Year  { get; set; } // "2017",
+    public string Ch    { get; set; } // "59 (88)",
+    public string Rate  { get; set; } // "9.7",
+    public string Url   { get; set; } // "/mangas/prigodi/189-dr-stone.html",
+    public bool   Adult { get; set; } // false,
+    public bool   Lic   { get; set; } // false,
+
+    public string GetAbsURL() => MiU_Client.GetAbsoluteURL(Url);
+}
+
+public class MangaChaptersResponse
+{
+    public int                  Count    { get; set; }
+    public List<ChapterDetails> Chapters { get; set; }
+}
+
+public class ChapterDetails
+{
+    public int    Id   { get; set; } // 57415
+    public string Tom  { get; set; } // "102"
+    public string Num  { get; set; } // "1034"
+    public string Name { get; set; } // "Санджі проти Квіна"
+    public string Link { get; set; } // "https://manga.in.ua/chapters/57415-van-pis-tom-102-rozdil-1034.html"
+    public string Team { get; set; } // "Dfuz Studio"
+    public bool   Alt  { get; set; } // false
+
+    public string GetAbsURL() => MiU_Client.GetAbsoluteURL(Link);
+}

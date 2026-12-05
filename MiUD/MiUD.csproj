@@ -16,9 +16,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <PackageReference Include="HtmlAgilityPack" Version="1.12.4" />
-      <PackageReference Include="PuppeteerExtraSharp" Version="3.0.1" />
-      <PackageReference Include="PuppeteerSharp" Version="20.2.4" />
       <PackageReference Include="Spectre.Console" Version="0.52.0" />
       <PackageReference Include="System.CommandLine.Hosting" Version="0.4.0-alpha.22272.1" />
       <PackageReference Include="TextCopy" Version="6.2.1" />

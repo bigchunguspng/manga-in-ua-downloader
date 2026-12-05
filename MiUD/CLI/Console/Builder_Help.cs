@@ -4,23 +4,17 @@ using Spectre.Console;
 
 namespace MiUD.CLI.Console;
 
-public class CustomHelpBuilder(LocalizationResources localization, int maxWidth = int.MaxValue)
-    : HelpBuilder(localization, maxWidth)
+public class Builder_Help(LocalizationResources localization)
+    :    HelpBuilder     (localization, ConsoleHelpers.GetTerminalWidth())
 {
-    public static readonly CustomHelpBuilder Instance;
+    private const string Indent = "  ";
 
-    static CustomHelpBuilder()
-    {
-        var width = System.Console.IsOutputRedirected ? 120 : System.Console.WindowWidth;
-        Instance = new CustomHelpBuilder(Localization.Instance, width);
-    }
+    public  static readonly Builder_Help Instance = new(Localization.Instance);
 
     public void HideDefaultValue(Option option)
     {
         this.CustomizeSymbol(option, secondColumnText: option.Description);
     }
-    
-    private const string Indent = "  ";
 
     public override void Write(HelpContext context)
     {

@@ -1,11 +1,11 @@
 using System.CommandLine.Invocation;
 using System.Text.RegularExpressions;
+using MiUD.CLI.Console;
 using MiUD.CLI.Spectre;
 using MiUD.Download;
 using MiUD.MiU;
 using Spectre.Console;
 using TextCopy;
-using Root = MiUD.CLI.Commands.RootCommandBuilder;
 
 namespace MiUD.CLI.Commands;
 
@@ -53,8 +53,8 @@ public partial class Handler_MiU : IMangaResourceHandler
 
         var result = context.ParseResult;
 
-        var query = result.GetValueForArgument(Root.Arg_URL);
-        var print = result.GetValueForOption  (Root.Op_PrintUrl);
+        var query = result.GetValueForArgument(Builder_Root.Arg_URL);
+        var print = result.GetValueForOption  (Builder_Root.Op_PrintUrl);
 
         MangaSearchResponse response = null!;
         await AnsiConsole.Status().StartAsync("...", async ctx =>
@@ -148,24 +148,24 @@ public partial class Handler_MiU : IMangaResourceHandler
     {
         var result = context.ParseResult;
 
-        URL = result.GetValueForArgument(Root.Arg_URL);
+        URL = result.GetValueForArgument(Builder_Root.Arg_URL);
 
-        Chapter       = result.GetValueForOption(Root.Op_Chapter);
-        FromChapter   = result.GetValueForOption(Root.Op_ChapterFrom);
-        ToChapter     = result.GetValueForOption(Root.Op_ChapterTo);
-        Volume        = result.GetValueForOption(Root.Op_Volume);
-        FromVolume    = result.GetValueForOption(Root.Op_VolumeFrom);
-        ToVolume      = result.GetValueForOption(Root.Op_VolumeTo);
-        Title         = result.GetValueForOption(Root.Op_Title);
-        MakeDirectory = result.GetValueForOption(Root.Op_Directory) == false;
-        Chapterize    = result.GetValueForOption(Root.Op_Chapterize);
-        Wait          = result.GetValueForOption(Root.Op_Wait);
-        Cbz           = result.GetValueForOption(Root.Op_Cbz);
-        ListChapters  = result.GetValueForOption(Root.Op_ListChapters);
-        ListSelected  = result.GetValueForOption(Root.Op_ListSelected);
+        Chapter       = result.GetValueForOption(Builder_Root.Op_Chapter);
+        FromChapter   = result.GetValueForOption(Builder_Root.Op_ChapterFrom);
+        ToChapter     = result.GetValueForOption(Builder_Root.Op_ChapterTo);
+        Volume        = result.GetValueForOption(Builder_Root.Op_Volume);
+        FromVolume    = result.GetValueForOption(Builder_Root.Op_VolumeFrom);
+        ToVolume      = result.GetValueForOption(Builder_Root.Op_VolumeTo);
+        Title         = result.GetValueForOption(Builder_Root.Op_Title);
+        MakeDirectory = result.GetValueForOption(Builder_Root.Op_Directory) == false;
+        Chapterize    = result.GetValueForOption(Builder_Root.Op_Chapterize);
+        Wait          = result.GetValueForOption(Builder_Root.Op_Wait);
+        Cbz           = result.GetValueForOption(Builder_Root.Op_Cbz);
+        ListChapters  = result.GetValueForOption(Builder_Root.Op_ListChapters);
+        ListSelected  = result.GetValueForOption(Builder_Root.Op_ListSelected);
 
-        var only_tl   = result.GetValueForOption(Root.Op_OnlyTranslator);
-        var pref_tl   = result.GetValueForOption(Root.Op_PreferTranslator);
+        var only_tl   = result.GetValueForOption(Builder_Root.Op_OnlyTranslator);
+        var pref_tl   = result.GetValueForOption(Builder_Root.Op_PreferTranslator);
         Translator         = only_tl ?? pref_tl;
         OnlyThisTranslator = only_tl != null;
 

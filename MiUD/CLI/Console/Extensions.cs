@@ -26,3 +26,11 @@ public static class Extensions
         _                 => throw new NotSupportedException(),
     };
 }
+
+public static class ConsoleHelpers
+{
+    public static int GetTerminalWidth()
+        =>    System.Console.IsOutputRedirected
+            ? 120
+            : System.Console.WindowWidth;
+}

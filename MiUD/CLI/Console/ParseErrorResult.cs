@@ -5,7 +5,8 @@ using Spectre.Console;
 
 namespace MiUD.CLI.Console;
 
-public class ParseErrorResult(HelpBuilder help) : IInvocationResult
+public class ParseErrorResult(HelpBuilder help)
+    :       IInvocationResult
 {
     /// <inheritdoc />
     public void Apply(InvocationContext context)

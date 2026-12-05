@@ -1,4 +1,5 @@
 using System.CommandLine.Invocation;
+using MiUD.CLI.Console;
 using Spectre.Console;
 
 namespace MiUD.CLI.Commands;
@@ -10,7 +11,7 @@ public interface IMangaResourceHandler : ICommandHandler
     Task<int> SearchAsync  (InvocationContext context);
 }
 
-public class RootCommandHandler(List<IMangaResourceHandler> MangaHandlers) : ICommandHandler
+public class Handler_Root(List<IMangaResourceHandler> MangaHandlers) : ICommandHandler
 {
     public int Invoke(InvocationContext context)
     {
@@ -20,8 +21,8 @@ public class RootCommandHandler(List<IMangaResourceHandler> MangaHandlers) : ICo
     public async Task<int> InvokeAsync(InvocationContext context)
     {
         var result = context.ParseResult;
-        var url         = result.GetValueForArgument(RootCommandBuilder.Arg_URL);
-        var search_mode = result.GetValueForOption(RootCommandBuilder.Op_Search);
+        var url         = result.GetValueForArgument(Builder_Root.Arg_URL);
+        var search_mode = result.GetValueForOption  (Builder_Root.Op_Search);
         if (search_mode)
         {
             return await MangaHandlers.First().SearchAsync(context);

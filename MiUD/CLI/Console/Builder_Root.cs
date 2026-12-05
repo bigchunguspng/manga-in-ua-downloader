@@ -1,11 +1,10 @@
 using System.CommandLine;
 using System.CommandLine.Invocation;
-using MiUD.CLI.Console;
 using MiUD.MiU;
 
-namespace MiUD.CLI.Commands;
+namespace MiUD.CLI.Console;
 
-public static class RootCommandBuilder
+public static class Builder_Root
 {
     private const string 
         _chapter = "розділ",
@@ -83,7 +82,7 @@ public static class RootCommandBuilder
         Op_PreferTranslator.ArgumentHelpName = _nick;
         Op_Search          .ArgumentHelpName = _query;
 
-        var hb = CustomHelpBuilder.Instance;
+        var hb = Builder_Help.Instance;
         hb.HideDefaultValue(Op_Chapter);
         hb.HideDefaultValue(Op_ChapterFrom);
         hb.HideDefaultValue(Op_ChapterTo);

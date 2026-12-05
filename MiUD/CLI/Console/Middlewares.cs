@@ -16,7 +16,7 @@ public static class Middlewares
         builder.AddMiddleware(async (context, next) =>
         {
             if (context.ParseResult.Errors.Count > 0)
-                context.InvocationResult = new ParseErrorResult(CustomHelpBuilder.Instance);
+                context.InvocationResult = new ParseErrorResult(Builder_Help.Instance);
             else
                 await next(context);
         }, MiddlewareOrder.ErrorReporting);
@@ -42,7 +42,7 @@ public static class Middlewares
             if (context.ParseResult.FindResultFor(versionOption) is not null)
             {
                 if (context.ParseResult.Errors.Any(e => e.SymbolResult?.Symbol is VersionOption))
-                    context.InvocationResult = new ParseErrorResult(CustomHelpBuilder.Instance);
+                    context.InvocationResult = new ParseErrorResult(Builder_Help.Instance);
                 else
                 {
                     var current = AssemblyVersion.Value;

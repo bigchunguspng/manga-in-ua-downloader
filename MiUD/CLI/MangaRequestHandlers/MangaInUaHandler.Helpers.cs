@@ -3,218 +3,217 @@ using MiUD.MiU;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace MiUD.CLI.MangaRequestHandlers
+namespace MiUD.CLI.MangaRequestHandlers;
+
+public partial class MangaInUaHandler
 {
-    public partial class MangaInUaHandler
+    #region USER INTERFACE
+
+    private const string STATUS_COLOR = "yellow";
+
+    private string GetVolumeBoxPart(float volume, bool first, bool last)
     {
-        #region USER INTERFACE
-
-        private const string STATUS_COLOR = "yellow";
-
-        private string GetVolumeBoxPart(float volume, bool first, bool last)
+        if (first)
         {
-            if (first)
+            var   s = $"{volume}";
+            return last
+                ? s.PadLeft(3, '─').PadRight(4, '─')
+                : s.PadLeft(2, '─').PadRight(3, '┐').PadLeft(4, '┌');
+        }
+        if (!last) return "│  │";
+        else       return "└──┘";
+    }
+
+    private string GetChapterRowStyle(List<float> volumes, float volume)
+    {
+        return volumes.Count == 1
+            ? "default"
+            : (volumes.IndexOf(volume) % 4) switch
             {
-                var   s = $"{volume}";
-                return last
-                    ? s.PadLeft(3, '─').PadRight(4, '─')
-                    : s.PadLeft(2, '─').PadRight(3, '┐').PadLeft(4, '┌');
-            }
-            if (!last) return "│  │";
-            else       return "└──┘";
-        }
-
-        private string GetChapterRowStyle(List<float> volumes, float volume)
-        {
-            return volumes.Count == 1
-                ? "default"
-                : (volumes.IndexOf(volume) % 4) switch
-                {
-                    0 => "gold1",
-                    1 => "khaki1",
-                    2 => "gold1",
-                    3 => "orange3",
-                    _ => throw new ArgumentOutOfRangeException()
-                };
-        }
-
-        private Table ChaptersFoundTable
-            (List<MangaChapter> chapters, List<List<MangaChapter>>? translationsByChapter = null)
-        {
-            var count = chapters.Count;
-
-            var table = CreateChaptersTable();
-            if (translationsByChapter != null) 
-                table.AddColumn(new TableColumn("ALT"));
-
-            var volumes = chapters
-                .DistinctBy(c => c.Volume)
-                .Select(x => x.Volume)
-                .ToList();
-
-            for (var i = 0; i < count; i++)
-            {
-                var chapter = chapters[i];
-                var first = i == 0         || chapters[i - 1].Volume != chapter.Volume;
-                var last  = i == count - 1 || chapters[i + 1].Volume != chapter.Volume;
-
-                var style = GetChapterRowStyle(volumes, chapter.Volume);
-
-                List<IRenderable> row =
-                [
-                    new Markup($"[{style}]{GetVolumeBoxPart(chapter.Volume, first, last)}[/]"),
-                    new Markup($"[{style}]{chapter.Chapter   }[/]"),
-                    new Markup($"[{style}]{chapter.Title     }[/]"),
-                    new Markup($"[{style}]{chapter.Translator}[/]"),
-                ];
-
-                if (translationsByChapter != null)
-                {
-                    var chapterTranslations = translationsByChapter[i];
-                    if (chapterTranslations.Count > 1)
-                    {
-                        var alts = chapterTranslations.Skip(1).Select(x => x.Translator);
-                        row.Add(new Markup($"[{style}]{string.Join("; ", alts)}[/]"));
-                    }
-                }
-                table.AddRow(row);
-            }
-
-            return table;
-        }
-
-        private Table CreateChaptersTable()
-        {
-            return new Table().BorderColor(Color.White).Border(TableBorder.Simple)
-                .AddColumn(new TableColumn("VOL").RightAligned())
-                .AddColumn(new TableColumn("CH" ).RightAligned())
-                .AddColumn(new TableColumn("TITLE"))
-                .AddColumn(new TableColumn("TRANSLATED BY"));
-        }
-
-        private Progress GetChapterDownloadingProgress()
-        {
-            var columns = new ProgressColumn[]
-            {
-                new TaskNameColumn(),
-                new ProgressBarColumn { CompletedStyle = Color.Olive },
-                new PagesDownloadedColumn(),
-                new SpinnerColumn(),
-                new TaskStatusColumn(),
+                0 => "gold1",
+                1 => "khaki1",
+                2 => "gold1",
+                3 => "orange3",
+                _ => throw new ArgumentOutOfRangeException()
             };
-            return AnsiConsole.Progress().Columns(columns);
+    }
+
+    private Table ChaptersFoundTable
+        (List<MangaChapter> chapters, List<List<MangaChapter>>? translationsByChapter = null)
+    {
+        var count = chapters.Count;
+
+        var table = CreateChaptersTable();
+        if (translationsByChapter != null) 
+            table.AddColumn(new TableColumn("ALT"));
+
+        var volumes = chapters
+            .DistinctBy(c => c.Volume)
+            .Select(x => x.Volume)
+            .ToList();
+
+        for (var i = 0; i < count; i++)
+        {
+            var chapter = chapters[i];
+            var first = i == 0         || chapters[i - 1].Volume != chapter.Volume;
+            var last  = i == count - 1 || chapters[i + 1].Volume != chapter.Volume;
+
+            var style = GetChapterRowStyle(volumes, chapter.Volume);
+
+            List<IRenderable> row =
+            [
+                new Markup($"[{style}]{GetVolumeBoxPart(chapter.Volume, first, last)}[/]"),
+                new Markup($"[{style}]{chapter.Chapter   }[/]"),
+                new Markup($"[{style}]{chapter.Title     }[/]"),
+                new Markup($"[{style}]{chapter.Translator}[/]"),
+            ];
+
+            if (translationsByChapter != null)
+            {
+                var chapterTranslations = translationsByChapter[i];
+                if (chapterTranslations.Count > 1)
+                {
+                    var alts = chapterTranslations.Skip(1).Select(x => x.Translator);
+                    row.Add(new Markup($"[{style}]{string.Join("; ", alts)}[/]"));
+                }
+            }
+            table.AddRow(row);
         }
 
-        private ProgressTask NewChapterProgressTask(ProgressContext ctx, MangaChapter chapter)
+        return table;
+    }
+
+    private Table CreateChaptersTable()
+    {
+        return new Table().BorderColor(Color.White).Border(TableBorder.Simple)
+            .AddColumn(new TableColumn("VOL").RightAligned())
+            .AddColumn(new TableColumn("CH" ).RightAligned())
+            .AddColumn(new TableColumn("TITLE"))
+            .AddColumn(new TableColumn("TRANSLATED BY"));
+    }
+
+    private Progress GetChapterDownloadingProgress()
+    {
+        var columns = new ProgressColumn[]
         {
-            return ctx.AddTask($"Том {chapter.Volume}. Розділ {chapter.Chapter}:", maxValue: double.NaN);
-        }
+            new TaskNameColumn(),
+            new ProgressBarColumn { CompletedStyle = Color.Olive },
+            new PagesDownloadedColumn(),
+            new SpinnerColumn(),
+            new TaskStatusColumn(),
+        };
+        return AnsiConsole.Progress().Columns(columns);
+    }
 
-        #endregion
+    private ProgressTask NewChapterProgressTask(ProgressContext ctx, MangaChapter chapter)
+    {
+        return ctx.AddTask($"Том {chapter.Volume}. Розділ {chapter.Chapter}:", maxValue: double.NaN);
+    }
 
-        #region STRINGS
+    #endregion
 
-        private string ReadableExceptionText(Exception e)
-        {
+    #region STRINGS
+
+    private string ReadableExceptionText(Exception e)
+    {
 #if DEBUG
-            return $"\n[white]{e.GetType().Name}:[/] [red]{e.Message.EscapeMarkup()}[/]\n[dim]{e.StackTrace}[/]\n";
+        return $"\n[white]{e.GetType().Name}:[/] [red]{e.Message.EscapeMarkup()}[/]\n[dim]{e.StackTrace}[/]\n";
 #else
             return $"\n[white]{e.GetType().Name}:[/] [red]{e.Message.EscapeMarkup()}[/]\n";
 #endif
-        }
-
-        private string EXCEPTION_AS_REASON(Exception? e)
-        {
-            return e is null ? " невідома\n" : $"\n{ReadableExceptionText(e)}";
-        }
-
-        private string N_CHAPTERS_OF_THIS_MANGA(int count, string? title)
-        {
-            return title is null
-                ? $"[blue]{count} розділ{Ending_UKR(count)}[/]:"
-                : $"[blue]{count} розділ{Ending_UKR(count)}[/] манґи [yellow]\"{title.EscapeMarkup()}\"[/]:";
-        }
-        
-        private string DOWNLOAD_START(string path)
-        {
-            var dir = MakeDirectory
-                ?         $"теки [yellow]\"[link]{path.EscapeMarkup()}[/]\"[/]"
-                : "поточної теки";
-            return $"Розпочинаю завантаження до {dir}.";
-        }
-
-        private string Ending_UKR(int n)
-        {
-            n = n % 100;
-            if (n      is >= 5 and <= 20) return "ів";
-            if (n % 10 == 1)              return "";
-            if (n % 10 is >= 2 and <=  4) return "и";
-
-            return "ів";
-        }
-
-        #endregion
-
-        #region PATH
-
-        private string GetRootDirectory(string title)
-        {
-            return MakeDirectory
-                ? Directory.CreateDirectory(RemoveIllegalChars(title)).FullName
-                : Environment.CurrentDirectory;
-        }
-
-        private string VolumeDirectoryName(float n) => $"Том {n}";
-
-        private string ChapterDirectoryName(MangaChapter chapter)
-        {
-            var name = chapter.Title == UNNAMED_CHAPTER
-                ? $"Розділ {chapter.Chapter}"
-                : $"Розділ {chapter.Chapter} - {chapter.Title}";
-
-            return RemoveIllegalChars(name);
-        }
-
-        private string CbzChapterName(string title, MangaChapter chapter)
-        {
-            return $"{RemoveIllegalChars(title)} - Том {chapter.Volume}. Розділ {chapter.Chapter}.cbz";
-        }
-
-        private string CbzVolumeName(string title, MangaChapter chapter)
-        {
-            return $"{RemoveIllegalChars(title)} - Том {chapter.Volume}.cbz";
-        }
-
-        private string CbzFileName(string title, MangaChapter chapter)
-        {
-            return Chapterize ? CbzChapterName(title, chapter) : CbzVolumeName(title, chapter);
-        }
-
-        private static string RemoveIllegalChars(string pathPart)
-        {
-            var chars = Path.GetInvalidFileNameChars();
-            return string.Join("", pathPart.Split(chars));
-        }
-
-        #endregion
-
-        #region CLEANING
-
-        private void ClearEmptyDirectories(string chapterLocation)
-        {
-            DeleteEmptyDirectory(chapterLocation);
-            if (Chapterize)
-                DeleteEmptyDirectory(Path.GetDirectoryName(chapterLocation)!);
-        }
-
-        private static void DeleteEmptyDirectory(string path)
-        {
-            if (DirectoryIsEmpty(path)) Directory.Delete(path);
-        }
-
-        private static bool DirectoryIsEmpty(string path)
-            => Directory.EnumerateFileSystemEntries(path).Any() == false;
-
-        #endregion
     }
+
+    private string EXCEPTION_AS_REASON(Exception? e)
+    {
+        return e is null ? " невідома\n" : $"\n{ReadableExceptionText(e)}";
+    }
+
+    private string N_CHAPTERS_OF_THIS_MANGA(int count, string? title)
+    {
+        return title is null
+            ? $"[blue]{count} розділ{Ending_UKR(count)}[/]:"
+            : $"[blue]{count} розділ{Ending_UKR(count)}[/] манґи [yellow]\"{title.EscapeMarkup()}\"[/]:";
+    }
+        
+    private string DOWNLOAD_START(string path)
+    {
+        var dir = MakeDirectory
+            ?         $"теки [yellow]\"[link]{path.EscapeMarkup()}[/]\"[/]"
+            : "поточної теки";
+        return $"Розпочинаю завантаження до {dir}.";
+    }
+
+    private string Ending_UKR(int n)
+    {
+        n = n % 100;
+        if (n      is >= 5 and <= 20) return "ів";
+        if (n % 10 == 1)              return "";
+        if (n % 10 is >= 2 and <=  4) return "и";
+
+        return "ів";
+    }
+
+    #endregion
+
+    #region PATH
+
+    private string GetRootDirectory(string title)
+    {
+        return MakeDirectory
+            ? Directory.CreateDirectory(RemoveIllegalChars(title)).FullName
+            : Environment.CurrentDirectory;
+    }
+
+    private string VolumeDirectoryName(float n) => $"Том {n}";
+
+    private string ChapterDirectoryName(MangaChapter chapter)
+    {
+        var name = chapter.Title == UNNAMED_CHAPTER
+            ? $"Розділ {chapter.Chapter}"
+            : $"Розділ {chapter.Chapter} - {chapter.Title}";
+
+        return RemoveIllegalChars(name);
+    }
+
+    private string CbzChapterName(string title, MangaChapter chapter)
+    {
+        return $"{RemoveIllegalChars(title)} - Том {chapter.Volume}. Розділ {chapter.Chapter}.cbz";
+    }
+
+    private string CbzVolumeName(string title, MangaChapter chapter)
+    {
+        return $"{RemoveIllegalChars(title)} - Том {chapter.Volume}.cbz";
+    }
+
+    private string CbzFileName(string title, MangaChapter chapter)
+    {
+        return Chapterize ? CbzChapterName(title, chapter) : CbzVolumeName(title, chapter);
+    }
+
+    private static string RemoveIllegalChars(string pathPart)
+    {
+        var chars = Path.GetInvalidFileNameChars();
+        return string.Join("", pathPart.Split(chars));
+    }
+
+    #endregion
+
+    #region CLEANING
+
+    private void ClearEmptyDirectories(string chapterLocation)
+    {
+        DeleteEmptyDirectory(chapterLocation);
+        if (Chapterize)
+            DeleteEmptyDirectory(Path.GetDirectoryName(chapterLocation)!);
+    }
+
+    private static void DeleteEmptyDirectory(string path)
+    {
+        if (DirectoryIsEmpty(path)) Directory.Delete(path);
+    }
+
+    private static bool DirectoryIsEmpty(string path)
+        => Directory.EnumerateFileSystemEntries(path).Any() == false;
+
+    #endregion
 }

@@ -74,10 +74,7 @@ public partial class Handler_MiU : IMangaResourceHandler
         var items = response.Items;
         for (var i = 0; i < items.Count; i++)
         {
-            var item = items[i];
-            var number = total > 1 ? (i + 1).ToString().PadLeft(2, ' ') + ". " : "    ";
-            AnsiConsole.MarkupLineInterpolated($"\n{number}{item.Name} [blue]({item.Ch})[/]");
-            AnsiConsole.MarkupLineInterpolated($"    [dim]{item.Year}[/]");
+            items[i].Id = i + 1;
         }
 
         // todo total vs count
@@ -88,26 +85,33 @@ public partial class Handler_MiU : IMangaResourceHandler
         if (total == 1) await SendLink(items[0].Url);
         else
         {
-            var nothing = "[нічого]".EscapeMarkup();
-            var selection = new SelectionPrompt<string>()
+            var cancel  = new MangaDetails { Id = -1 };
+            var nothing = new MangaDetails { Id =  0 };
+            var selection = new SelectionPrompt<MangaDetails>
             {
-                Title = "[yellow]\nОберіть те, що вас цікавить:[/]",
+                Title =
+                    "[yellow]\nОберіть те, що вас цікавить:[/]\n"
+                  + "[dim]↓↑ - навігація, ENTER - обрати, ESC - вихід.[/]",
                 PageSize = 10,
-                MoreChoicesText = "[dim](Прокрутіть вниз, щоб побачити більше варіантів)[/]"
+                MoreChoicesText = "[dim]Прокрутіть вниз, щоб побачити більше варіантів.[/]",
+                CancelResult = () => cancel,
+                Converter = item =>
+                {
+                    if (item.Id == 0) return "[нічого]".EscapeMarkup();
+
+                    // TODO - better summary
+                    return $"{item.Id} {item.Name.EscapeMarkup()} [blue]({item.Ch.EscapeMarkup()})[/]\n"
+                      + $"    [dim]{item.Year.EscapeMarkup()}[/]";
+                },
             };
-            selection.AddChoices(items.Select(x => x.Name.EscapeMarkup()));
+            selection.AddChoices(items);
             selection.AddChoice(nothing);
 
-            var choice = AnsiConsole.Prompt(selection);
-            if (choice == nothing)
-            {
-                AnsiConsole.MarkupLine("\n[yellow]Розумію...[/]\n");
-            }
+            var      choice =           AnsiConsole.Prompt(selection);
+            if      (choice == cancel)  AnsiConsole.MarkupLine("\n[dim]Операцію скасовано.[/]\n");
+            else if (choice == nothing) AnsiConsole.MarkupLine("\n[yellow]Розумію...[/]\n");
             else
-            {
-                var item = items.First(x => choice == x.Name.EscapeMarkup());
-                await SendLink(item.GetAbsURL());
-            }
+                await SendLink(items.First(x => choice == x).GetAbsURL());
         }
 
         return;

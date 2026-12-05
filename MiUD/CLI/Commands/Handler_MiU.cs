@@ -54,24 +54,37 @@ public partial class Handler_MiU : IMangaResourceHandler
         var result = context.ParseResult;
         var query  = result.GetValueForArgument(Builder_Root.Arg_URL);
 
+        var items = new List<MangaDetails>();
+        var total = 0;
+        var page = 1;
+        var pages_loaded = 0;
+
+        REPEAT:
+
         MangaSearchResponse response = null!;
 
-        await AnsiConsole.Status().StartAsync("...", async ctx =>
+        if (page > pages_loaded)
         {
-            ctx.SetStatus("Пошук...", STATUS_COLOR);
-            response = await _client.Search(query);
-        });
+            await AnsiConsole.Status().StartAsync("...", async ctx =>
+            {
+                ctx.SetStatus("Пошук...", STATUS_COLOR);
+                response = await _client.Search(query, page);
+                pages_loaded = page;
+            });
 
-        var total = response.Total;
-        if (total == 0)
-        {
-            AnsiConsole.MarkupLine("\n[yellow]Нічого не знайдено.[/]\n");
-            return;
+            _ = total = response.Total;
+            if (total == 0)
+            {
+                AnsiConsole.MarkupLine("\n[yellow]Нічого не знайдено.[/]\n");
+                return;
+            }
+
+            items.AddRange(response.Items);
         }
 
-        AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено [blue]{total}[/] результат{Ending_UKR(total)}:");
+        if (pages_loaded == 1)
+            AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено [blue]{total}[/] результат{Ending_UKR(total)}:");
 
-        var items = response.Items;
         for (var i = 0; i < items.Count; i++)
         {
             items[i].Id = i + 1;
@@ -85,8 +98,10 @@ public partial class Handler_MiU : IMangaResourceHandler
         if (total == 1) await SendLink(items[0].Url);
         else
         {
+            var nothing = new MangaDetails { Id =  0, Name = "[dim][[нічого]][/]\n" };
             var cancel  = new MangaDetails { Id = -1 };
-            var nothing = new MangaDetails { Id =  0 };
+            var go_next = new MangaDetails { Id = -2, Name = "[dim][[наступна"  + " сторінка]][/]\n" };
+            var go_prev = new MangaDetails { Id = -3, Name = "[dim][[попередня" + " сторінка]][/]\n" };
             var selection = new SelectionPrompt<MangaDetails>
             {
                 Title =
@@ -97,19 +112,37 @@ public partial class Handler_MiU : IMangaResourceHandler
                 CancelResult = () => cancel,
                 Converter = item =>
                 {
-                    if (item.Id == 0) return "[нічого]".EscapeMarkup();
+                    if (item.Id < 1) return item.Name;
 
                     // TODO - better summary
-                    return $"{item.Id} {item.Name.EscapeMarkup()} [blue]({item.Ch.EscapeMarkup()})[/]\n"
+                    
+                    return
+                        $"{item.Id} {item.Name.EscapeMarkup()} [blue]({item.Ch.EscapeMarkup()})[/]\n"
                       + $"    [dim]{item.Year.EscapeMarkup()}[/]";
                 },
             };
-            selection.AddChoices(items);
-            selection.AddChoice(nothing);
+            var show_prev = page > 1;
+            var show_next = total > items.Count;
+            if (show_prev) selection.AddChoice(go_prev);
+            if (show_next) selection.AddChoice(go_next);
+            _ =            selection.AddChoices(items.Skip(30 * (page - 1)).Take(30));
+            _ =            selection.AddChoice(nothing);
+            if (show_prev) selection.AddChoice(go_prev);
+            if (show_next) selection.AddChoice(go_next);
 
             var      choice =           AnsiConsole.Prompt(selection);
             if      (choice == cancel)  AnsiConsole.MarkupLine("\n[dim]Операцію скасовано.[/]\n");
             else if (choice == nothing) AnsiConsole.MarkupLine("\n[yellow]Розумію...[/]\n");
+            else if (choice == go_prev)
+            {
+                page--;
+                goto REPEAT;
+            }
+            else if (choice == go_next)
+            {
+                page++;
+                goto REPEAT;
+            }
             else
                 await SendLink(items.First(x => choice == x).GetAbsURL());
         }

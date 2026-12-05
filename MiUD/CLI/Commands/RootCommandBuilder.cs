@@ -1,71 +1,96 @@
 using System.CommandLine;
 using System.CommandLine.Invocation;
+using MiUD.MiU;
 
-namespace MiUD.CLI.Commands
+namespace MiUD.CLI.Commands;
+
+public static class RootCommandBuilder
 {
-    public static class RootCommandBuilder
+    private const string 
+        _chapter = "розділ",
+        _volume  = "том",
+        _nick    = "нік",
+        _name    = "назва",
+        _seconds = "секунд",
+        _query   = "пошуковий запит";
+
+    private static readonly Command          Cmd_Root = new("MiUD");
+    public  static readonly Argument<string> Arg_URL  = new("URL");
+
+    public static readonly Option<float>  Op_Chapter          = new(["-c",       "--chapter"], _ => float.MinValue);
+    public static readonly Option<float>  Op_ChapterFrom      = new(["-fc", "--from-chapter"], _ => float.MinValue);
+    public static readonly Option<float>  Op_ChapterTo        = new(["-tc",   "--to-chapter"], _ => float.MaxValue);
+
+    public static readonly Option<float>  Op_Volume           = new(["-v",       "--volume"],  _ => float.MinValue);
+    public static readonly Option<float>  Op_VolumeFrom       = new(["-fv", "--from-volume"],  _ => float.MinValue);
+    public static readonly Option<float>  Op_VolumeTo         = new(["-tv",   "--to-volume"],  _ => float.MaxValue);
+
+    public static readonly Option<string> Op_Title            = new(["-t",  "--title"]);
+    public static readonly Option<bool>   Op_Directory        = new(["-d",  "--directory"]);
+    public static readonly Option<bool>   Op_Chapterize       = new(["-cp", "--chapterize"]);
+
+    public static readonly Option<bool>   Op_Cbz              = new(["-z",  "--cbz"]);
+    public static readonly Option<int>    Op_Wait             = new(["-w",  "--wait"], _ => 0);
+
+    public static readonly Option<string> Op_OnlyTranslator   = new(["-o",  "--only-translator"]);
+    public static readonly Option<string> Op_PreferTranslator = new(["-p",  "--prefer-translator"]);
+
+    public static readonly Option<bool>   Op_ListChapters     = new(["-lc", "--list-chapters"]);
+    public static readonly Option<bool>   Op_ListSelected     = new(["-ls", "--list-selected"]);
+
+    public static readonly Option<bool>   Op_Search           = new(["-s",  "--search"]);
+    public static readonly Option<bool>   Op_PrintUrl         = new(["-u",  "--url"]);
+
+    public static Command Build(ICommandHandler handler)
     {
-        private const string _chapter = "розділ", _volume = "том", _nick = "нік", _name = "назва", _seconds = "секунд";
+        Cmd_Root.Description = $"[bold]Ця програма[/] завантажує [yellow]манґу[/] з сайту [deeppink3]{MiU_Client.URL}[/].";
+        Arg_URL .Description = "Посилання на [yellow]сторінку манґи чи її розділ[/].";
 
-        private static readonly Command Root = new("MiUD", "[bold]Ця програма[/] завантажує [yellow]манґу[/] з сайту [deeppink3]https://manga.in.ua[/].");
+        AddOption(Op_Chapter,            "Розділ, що слід завантажити.");
+        AddOption(Op_ChapterFrom, "Перший розділ, що слід завантажити.");
+        AddOption(Op_ChapterTo, "Останній розділ, що слід завантажити.\n");
 
-        public static readonly Option<float>     ChapterOption = new(     "--chapter", () => float.MinValue, "Розділ, що слід завантажити.") { ArgumentHelpName = _chapter };
-        public static readonly Option<float> FromChapterOption = new("--from-chapter", () => float.MinValue, "Перший розділ, що слід завантажити.") { ArgumentHelpName = _chapter };
-        public static readonly Option<float>   ToChapterOption = new(  "--to-chapter", () => float.MaxValue, "Останній розділ, що слід завантажити.\n") { ArgumentHelpName = _chapter };
+        AddOption(Op_Volume,     "Том, розділи якого слід завантажити.");
+        AddOption(Op_VolumeFrom,     "Перший том, що слід завантажити.");
+        AddOption(Op_VolumeTo,     "Останній том, що слід завантажити.\n");
 
-        public static readonly Option<int>     VolumeOption = new(     "--volume", () => int.MinValue, "Том, розділи якого слід завантажити.") { ArgumentHelpName = _volume };
-        public static readonly Option<int> FromVolumeOption = new("--from-volume", () => int.MinValue, "Перший том, що слід завантажити.") { ArgumentHelpName = _volume };
-        public static readonly Option<int>   ToVolumeOption = new(  "--to-volume", () => int.MaxValue, "Останній том, що слід завантажити.\n") { ArgumentHelpName = _volume };
+        AddOption(Op_Title,      "Зберігає тайтл під іншою назвою.");
+        AddOption(Op_Directory,  "Завантажує томи манґи до поточної директорії.");
+        AddOption(Op_Chapterize, "Зберігає вміст кожного розділу до окремої теки.\n");
 
-        public static readonly Option<string>    TitleOption = new("--title",      "Зберігає тайтл під іншою назвою.") { ArgumentHelpName = _name };
-        public static readonly Option<bool>  DirectoryOption = new("--directory",  "Завантажує томи манґи до поточної директорії.");
-        public static readonly Option<bool> ChapterizeOption = new("--chapterize", "Зберігає вміст кожного розділу до окремої теки.\n");
+        AddOption(Op_Cbz,  "Зберігає манґу у форматі \".cbz\".");
+        AddOption(Op_Wait, "Додає затримку перед завантаженням кожного розділу.\n");
 
-        public static readonly Option<bool>        CbzOption = new("--cbz",  "Зберігає манґу у форматі \".cbz\".");
-        public static readonly Option<int>        WaitOption = new("--wait", () => 0, "Додає затримку перед завантаженням кожного розділу.\n") { ArgumentHelpName = _seconds };
+        AddOption(Op_OnlyTranslator,       "Обирає лише розділи з певним перекладом.");
+        AddOption(Op_PreferTranslator, "Надає перевагу розділам з певним перекладом.\n");
 
-        public static readonly Option<string>   OnlyTranslatorOption = new("--only-translator", "Обирає лише розділи з певним перекладом.") { ArgumentHelpName = _nick };
-        public static readonly Option<string> PreferTranslatorOption = new("--prefer-translator", "Надає перевагу розділам з певним перекладом.\n") { ArgumentHelpName = _nick };
+        AddOption(Op_ListChapters, "Перелічує всі розділи, що є на сайті. "     + "[dim](без завантаження)[/]");
+        AddOption(Op_ListSelected, "Перелічує всі розділи, що відповідають запиту. [dim](без завантаження)[/]\n");
 
-        public static readonly Option<bool> ListChaptersOption = new("--list-chapters", "Перелічує всі розділи, що є на сайті. [dim](без завантаження)[/]");
-        public static readonly Option<bool> ListSelectedOption = new("--list-selected", "Перелічує всі розділи, що відповідають запиту. [dim](без завантаження)[/]\n");
+        AddOption(Op_Search,   "Здійснює пошук манґи. [dim](URL не потрібен)[/]");
+        AddOption(Op_PrintUrl, "Виводить посилання на знайдену манґу в термінал.\n");
 
-        public static readonly Option<bool>   SearchOption = new("--search", "Здійснює пошук манґи. [dim](URL не потрібен)[/]") { ArgumentHelpName = "пошуковий запит" };
-        public static readonly Option<bool> PrintUrlOption = new("--url", "Виводить посилання на знайдену манґу в термінал.\n");
+        Op_Chapter         .ArgumentHelpName = _chapter;
+        Op_ChapterFrom     .ArgumentHelpName = _chapter;
+        Op_ChapterTo       .ArgumentHelpName = _chapter;
+        Op_Volume          .ArgumentHelpName = _volume;
+        Op_VolumeFrom      .ArgumentHelpName = _volume;
+        Op_VolumeTo        .ArgumentHelpName = _volume;
+        Op_Title           .ArgumentHelpName = _name;
+        Op_Wait            .ArgumentHelpName = _seconds;
+        Op_OnlyTranslator  .ArgumentHelpName = _nick;
+        Op_PreferTranslator.ArgumentHelpName = _nick;
+        Op_Search          .ArgumentHelpName = _query;
 
-        public static readonly Argument<Uri> URLArg = new("URL", "Посилання на [yellow]сторінку манґи чи її розділ[/].");
+        Cmd_Root.AddArgument(Arg_URL);
+        Cmd_Root.Handler = handler;
 
-        public static Command Build(ICommandHandler handler)
-        {
-            AddOption("-c",  ChapterOption);
-            AddOption("-fc", FromChapterOption);
-            AddOption("-tc", ToChapterOption);
-            AddOption("-v",  VolumeOption);
-            AddOption("-fv", FromVolumeOption);
-            AddOption("-tv", ToVolumeOption);
-            AddOption("-t",  TitleOption);
-            AddOption("-d",  DirectoryOption);
-            AddOption("-cp", ChapterizeOption);
-            AddOption("-z",  CbzOption);
-            AddOption("-w",  WaitOption);
-            AddOption("-o",  OnlyTranslatorOption);
-            AddOption("-p",  PreferTranslatorOption);
-            AddOption("-lc", ListChaptersOption);
-            AddOption("-ls", ListSelectedOption);
-            AddOption("-s",  SearchOption);
-            AddOption("-u",  PrintUrlOption);
+        return Cmd_Root;
+    }
 
-            Root.AddArgument(URLArg);
-
-            Root.SetHandler(handler.InvokeAsync);
-
-            return Root;
-        }
-
-        private static void AddOption(string alias, Option option)
-        {
-            option.AddAlias(alias);
-            Root.Add(option);
-        }
+    private static void AddOption(Option option, string description)
+    {
+        option.Description = description;
+        Cmd_Root.Add(option);
     }
 }

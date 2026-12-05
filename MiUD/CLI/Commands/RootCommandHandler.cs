@@ -2,53 +2,35 @@ using System.CommandLine.Invocation;
 using MiUD.CLI.MangaRequestHandlers;
 using Spectre.Console;
 
-namespace MiUD.CLI.Commands
+namespace MiUD.CLI.Commands;
+
+public class RootCommandHandler(List<IMangaRequestHandler> MangaHandlers) : ICommandHandler
 {
-    public class RootCommandHandler : ICommandHandler
+    public int Invoke(InvocationContext context)
     {
-        private List<MangaRequestHandler>? MangaHandlers;
-        
-        private string? URL;
+        return InvokeAsync(context).Result;
+    }
 
-        public RootCommandHandler WithTheseSubhandlers(List<MangaRequestHandler> list)
+    public async Task<int> InvokeAsync(InvocationContext context)
+    {
+        var result = context.ParseResult;
+        var url         = result.GetValueForArgument(RootCommandBuilder.Arg_URL).ToString();
+        var search_mode = result.GetValueForOption(RootCommandBuilder.Op_Search);
+        if (search_mode)
         {
-            MangaHandlers = list;
-
-            return this;
+            return await MangaHandlers.First().SearchAsync(context);
         }
 
-        public int Invoke(InvocationContext context) => InvokeAsync(context).Result;
-
-        public async Task<int> InvokeAsync(InvocationContext context)
+        var handler = MangaHandlers.FirstOrDefault(x => x.CanHandleThis(url));
+        if (handler != null)
         {
-            URL = context.ParseResult.GetValueForArgument(RootCommandBuilder.URLArg).ToString();
-
-            if (MangaHandlers is null)
-            {
-                AnsiConsole.MarkupLine($"\nAdd at least one [fuchsia]{nameof(MangaRequestHandler)}[/] implementation to your [fuchsia]{nameof(RootCommandHandler)}[/] object.\n");
-                
-                return -1;
-            }
-            
-            if (context.ParseResult.GetValueForOption(RootCommandBuilder.SearchOption))
-            {
-                await MangaHandlers.First().SearchAsync(context);
-
-                return 0;
-            }
-            
-            foreach (var handler in MangaHandlers)
-            {
-                if (handler.CanHandleThis(URL))
-                {
-                    return await handler.InvokeAsync(context);
-                }
-            }
-            AnsiConsole.MarkupLine("\nПеревірте [fuchsia]URL[/]. Поточна версія програми підтримує лише наступні ресурси:\n");
-            foreach (var handler in MangaHandlers) AnsiConsole.MarkupLine($" > [deeppink3]{handler.MANGA_WEBSITE}[/]");
-            AnsiConsole.WriteLine();
-
-            return -1;
+            return await handler.InvokeAsync(context);
         }
+
+        AnsiConsole.MarkupLine("\nПеревірте [fuchsia]URL[/]. Поточна версія програми підтримує лише наступні ресурси:\n");
+        AnsiConsole.MarkupLine(string.Join('\n', MangaHandlers.Select(x => $" - [deeppink3]{x.MANGA_WEBSITE}[/]")));
+        AnsiConsole.WriteLine();
+
+        return -1;
     }
 }

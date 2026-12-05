@@ -17,12 +17,12 @@ public static class CliConfigDumpster
     {
         var width = Console.IsOutputRedirected ? 120 : Console.WindowWidth;
         HelpBuilder = new CustomHelpBuilder(Localization.Instance, width);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.ChapterOption);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.FromChapterOption);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.ToChapterOption);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.VolumeOption);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.FromVolumeOption);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.ToVolumeOption);
+        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_Chapter);
+        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_ChapterFrom);
+        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_ChapterTo);
+        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_Volume);
+        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_VolumeFrom);
+        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_VolumeTo);
     }
 
     private static void HideDefaultValue(this HelpBuilder builder, Option option)

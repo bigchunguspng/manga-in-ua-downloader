@@ -38,18 +38,19 @@ namespace MiUD.CLI.MangaRequestHandlers
                 };
         }
 
-        private Table ChaptersFoundTable(List<MangaChapter> chapters, List<List<MangaChapter>>? translationsByChapter = null)
+        private Table ChaptersFoundTable
+            (List<MangaChapter> chapters, List<List<MangaChapter>>? translationsByChapter = null)
         {
-            var altsPassed = translationsByChapter != null;
-
             var count = chapters.Count;
-            var table = CreateChaptersTable();
-            if (altsPassed)
-            {
-                table.AddColumn(new TableColumn("ALT"));
-            }
 
-            var volumes = chapters.DistinctBy(c => c.Volume).Select(x => x.Volume).ToList();
+            var table = CreateChaptersTable();
+            if (translationsByChapter != null) 
+                table.AddColumn(new TableColumn("ALT"));
+
+            var volumes = chapters
+                .DistinctBy(c => c.Volume)
+                .Select(x => x.Volume)
+                .ToList();
 
             for (var i = 0; i < count; i++)
             {
@@ -59,24 +60,20 @@ namespace MiUD.CLI.MangaRequestHandlers
 
                 var style = GetChapterRowStyle(volumes, chapter.Volume);
 
-                List<IRenderable> row = new()
-                {
+                List<IRenderable> row =
+                [
                     new Markup($"[{style}]{GetVolumeBoxPart(chapter.Volume, first, last)}[/]"),
-                    new Markup($"[{style}]{chapter.Chapter}[/]"),
-                    new Markup($"[{style}]{chapter.Title}[/]"),
-                    new Markup($"[{style}]{chapter.Translator}[/]")
-                };
+                    new Markup($"[{style}]{chapter.Chapter   }[/]"),
+                    new Markup($"[{style}]{chapter.Title     }[/]"),
+                    new Markup($"[{style}]{chapter.Translator}[/]"),
+                ];
 
-                if (altsPassed)
+                if (translationsByChapter != null)
                 {
-                    if (i >= translationsByChapter.Count)
+                    var chapterTranslations = translationsByChapter[i];
+                    if (chapterTranslations.Count > 1)
                     {
-                        Console.WriteLine("BALLS");
-                    }
-                    var translations = translationsByChapter![i];
-                    if (translations.Count > 1)
-                    {
-                        var alts = translations.Skip(1).Select(x => x.Translator);
+                        var alts = chapterTranslations.Skip(1).Select(x => x.Translator);
                         row.Add(new Markup($"[{style}]{string.Join("; ", alts)}[/]"));
                     }
                 }
@@ -103,7 +100,7 @@ namespace MiUD.CLI.MangaRequestHandlers
                 new ProgressBarColumn { CompletedStyle = Color.Olive },
                 new PagesDownloadedColumn(),
                 new SpinnerColumn(),
-                new TaskStatusColumn()
+                new TaskStatusColumn(),
             };
             return AnsiConsole.Progress().Columns(columns);
         }
@@ -140,7 +137,9 @@ namespace MiUD.CLI.MangaRequestHandlers
         
         private string DOWNLOAD_START(string path)
         {
-            var dir = MakeDirectory ? $"теки [yellow]\"[link]{path.EscapeMarkup()}[/]\"[/]" : "поточної теки";
+            var dir = MakeDirectory
+                ?         $"теки [yellow]\"[link]{path.EscapeMarkup()}[/]\"[/]"
+                : "поточної теки";
             return $"Розпочинаю завантаження до {dir}.";
         }
 
@@ -160,8 +159,8 @@ namespace MiUD.CLI.MangaRequestHandlers
 
         private string GetRootDirectory(string title)
         {
-            return MakeDirectory 
-                ? Directory.CreateDirectory(RemoveIllegalChars(title)).FullName 
+            return MakeDirectory
+                ? Directory.CreateDirectory(RemoveIllegalChars(title)).FullName
                 : Environment.CurrentDirectory;
         }
 
@@ -169,7 +168,7 @@ namespace MiUD.CLI.MangaRequestHandlers
 
         private string ChapterDirectoryName(MangaChapter chapter)
         {
-            var name = chapter.Title == MiU.MiU.UNNAMED_CHAPTER
+            var name = chapter.Title == UNNAMED_CHAPTER
                 ? $"Розділ {chapter.Chapter}"
                 : $"Розділ {chapter.Chapter} - {chapter.Title}";
 

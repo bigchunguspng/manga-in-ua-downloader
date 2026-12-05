@@ -9,36 +9,41 @@ using Root = MiUD.CLI.Commands.RootCommandBuilder;
 
 namespace MiUD.CLI.MangaRequestHandlers
 {
-    public partial class MangaInUaHandler : MangaRequestHandler
+    public partial class MangaInUaHandler : IMangaRequestHandler
     {
-        private readonly Regex _url = new(@"^https?:\/\/manga\.in\.ua\/(?:(?:mangas)|(?:chapters))\/\S+");
+        private readonly Regex
+            _r_url = new(@"^https?:\/\/manga\.in\.ua\/(?:(?:mangas)|(?:chapters))\/\S+");
 
         private readonly MiU_Client _client = new();
         
         private float Chapter, FromChapter, ToChapter;
-        private int Volume, FromVolume, ToVolume;
-        private int Wait;
-        private bool MakeDirectory, Chapterize, Cbz;
+        private float Volume,  FromVolume,  ToVolume;
+        private bool  MakeDirectory, Chapterize, Cbz;
+        private int   Wait;
         private string? Translator, Title;
-        private bool OnlyThisTranslator;
-        private bool ListChapters, ListSelected;
+        private bool   OnlyThisTranslator;
+        private bool   ListChapters, ListSelected;
         private string URL = null!;
 
-        public override string MANGA_WEBSITE => MiU_Client.URL;
+        public string MANGA_WEBSITE => MiU_Client.URL;
 
-        public override bool CanHandleThis(string url) => _url.IsMatch(url);
+        public bool CanHandleThis(string url) => _r_url.IsMatch(url);
 
         // SEARCH
 
-        public override async Task SearchAsync(InvocationContext context)
+        public async Task<int> SearchAsync(InvocationContext context)
         {
             try
             {
                 await SearchInternalAsync(context);
+
+                return 0;
             }
             catch (Exception e)
             {
                 AnsiConsole.MarkupLine(ReadableExceptionText(e));
+
+                return -1;
             }
         }
 
@@ -48,8 +53,8 @@ namespace MiUD.CLI.MangaRequestHandlers
 
             var result = context.ParseResult;
 
-            var query = result.GetValueForArgument(Root.URLArg).ToString();
-            var print = result.GetValueForOption(Root.PrintUrlOption);
+            var query = result.GetValueForArgument(Root.Arg_URL);
+            var print = result.GetValueForOption  (Root.Op_PrintUrl);
 
             MangaSearchResponse response = null!;
             await AnsiConsole.Status().StartAsync("...", async ctx =>
@@ -120,7 +125,12 @@ namespace MiUD.CLI.MangaRequestHandlers
 
         // LIST / DOWNLOAD
 
-        public override async Task<int> InvokeAsync(InvocationContext context)
+        public int Invoke(InvocationContext context)
+        {
+            return InvokeAsync(context).Result;
+        }
+
+        public async Task<int> InvokeAsync(InvocationContext context)
         {
             try
             {
@@ -138,63 +148,61 @@ namespace MiUD.CLI.MangaRequestHandlers
         {
             var result = context.ParseResult;
 
-            URL = result.GetValueForArgument(Root.URLArg).ToString();
+            URL = result.GetValueForArgument(Root.Arg_URL);
 
-            Chapter     = result.GetValueForOption(Root.ChapterOption);
-            FromChapter = result.GetValueForOption(Root.FromChapterOption);
-            ToChapter   = result.GetValueForOption(Root.ToChapterOption);
-            Volume      = result.GetValueForOption(Root.VolumeOption);
-            FromVolume  = result.GetValueForOption(Root.FromVolumeOption);
-            ToVolume    = result.GetValueForOption(Root.ToVolumeOption);
+            Chapter       = result.GetValueForOption(Root.Op_Chapter);
+            FromChapter   = result.GetValueForOption(Root.Op_ChapterFrom);
+            ToChapter     = result.GetValueForOption(Root.Op_ChapterTo);
+            Volume        = result.GetValueForOption(Root.Op_Volume);
+            FromVolume    = result.GetValueForOption(Root.Op_VolumeFrom);
+            ToVolume      = result.GetValueForOption(Root.Op_VolumeTo);
+            Title         = result.GetValueForOption(Root.Op_Title);
+            MakeDirectory = result.GetValueForOption(Root.Op_Directory) == false;
+            Chapterize    = result.GetValueForOption(Root.Op_Chapterize);
+            Wait          = result.GetValueForOption(Root.Op_Wait);
+            Cbz           = result.GetValueForOption(Root.Op_Cbz);
+            ListChapters  = result.GetValueForOption(Root.Op_ListChapters);
+            ListSelected  = result.GetValueForOption(Root.Op_ListSelected);
 
-            Title         =  result.GetValueForOption(Root.TitleOption);
-            MakeDirectory = !result.GetValueForOption(Root.DirectoryOption);
-            Chapterize    =  result.GetValueForOption(Root.ChapterizeOption);
-            Wait = result.GetValueForOption(Root.WaitOption);
-            Cbz  = result.GetValueForOption(Root.CbzOption);
-            ListChapters = result.GetValueForOption(Root.ListChaptersOption);
-            ListSelected = result.GetValueForOption(Root.ListSelectedOption);
-
-            var ot = result.GetValueForOption(Root.OnlyTranslatorOption);
-            var pt = result.GetValueForOption(Root.PreferTranslatorOption);
-            Translator = ot ?? pt;
-            OnlyThisTranslator = pt is null;
+            var only_tl   = result.GetValueForOption(Root.Op_OnlyTranslator);
+            var pref_tl   = result.GetValueForOption(Root.Op_PreferTranslator);
+            Translator         = only_tl ?? pref_tl;
+            OnlyThisTranslator = only_tl != null;
 
             if      (MiU_Client.IsChapterPageURL(URL))
             {
-                await DownloadSingleChapter();
+                await SingleChapter_Download();
             }
             else if (MiU_Client.IsMangaPageURL(URL))
             {
-                if (ListChapters) await ListAllChapters();
-                else              await DownloadOrListChapters();
+                if (ListChapters) await Chapters_ListAll();
+                else              await Chapters_ListOrDownload();
             }
-            else return 1;
+            else return 1; // unexpected path
 
             return 0;
         }
 
         // ALL
 
-        private async Task ListAllChapters()
+        private async Task Chapters_ListAll()
         {
             AnsiConsole.MarkupLine("Виконую команду [yellow][[перелік всіх розділів]][/]");
 
-            string? title = null;
+            string?               title    = null;
             MangaChaptersResponse response = null!; 
 
             await AnsiConsole.Status().StartAsync("...", async ctx =>
             {
                 ctx.SetStatus("Отримання інформації...", STATUS_COLOR);
-                var manga_id = MiU_Client.GetMangaId(URL);
-                var task_response = _client.GetChapters(manga_id);
+                var task_response = _client.GetChapters  (URL);
                 var task_title    = _client.GetMangaTitle(URL);
                 await Task.WhenAll(task_response, task_title);
                 response = await task_response;
                 title    = await task_title;
             });
 
-            var chapters     = MiU_Logic.GetChaptersToDownload   (response.Chapters).ToList();
+            var chapters     = MiU_Logic.GetChapters             (response.Chapters).ToList();
             var translations = MiU_Logic.GetTranslationsByChapter(response.Chapters);
 
             AnsiConsole.MarkupLine($"\nЗнайдено {N_CHAPTERS_OF_THIS_MANGA(response.Count, title)}");
@@ -203,42 +211,45 @@ namespace MiUD.CLI.MangaRequestHandlers
 
         // FILTERED
 
-        private async Task DownloadOrListChapters()
+        private async Task Chapters_ListOrDownload()
         {
             AnsiConsole.MarkupLine($"Виконую команду [yellow][[{(ListSelected ? "перелік" : "завантаження")} декількох розділів]][/]");
             
-            List<MangaChapter> chapters = null!;
-            string displayTitle = null!;
+            string?               title    = null;
+            MangaChaptersResponse response = null!;
 
             await AnsiConsole.Status().StartAsync("...", async ctx =>
             {
                 ctx.SetStatus("Отримання інформації...", STATUS_COLOR);
-                var filter = new MangaFilter
-                (
-                    Chapter < 0 ? new RangeF(FromChapter, ToChapter) : new RangeF(Chapter, Chapter),
-                    Volume  < 0 ? new RangeF(FromVolume,  ToVolume ) : new RangeF(Volume,  Volume ),
-                    Translator, OnlyThisTranslator
-                );
-                var manga_id = MiU_Client.GetMangaId(URL);
-                var response = await _client.GetChapters(manga_id);
-                displayTitle = await _client.GetMangaTitle(URL);
-                chapters     = MiU_Logic.GetChaptersToDownload(response.Chapters, filter).ToList();
+                var task_response = _client.GetChapters  (URL);
+                var task_title    = _client.GetMangaTitle(URL);
+                await Task.WhenAll(task_response, task_title);
+                response = await task_response;
+                title    = await task_title;
             });
 
+            var filter = new MangaFilter
+            (
+                Chapter < 0 ? new RangeF(FromChapter, ToChapter) : new RangeF(Chapter, Chapter),
+                Volume  < 0 ? new RangeF(FromVolume,  ToVolume ) : new RangeF(Volume,  Volume ),
+                Translator, OnlyThisTranslator
+            );
+            var chapters = MiU_Logic.GetChapters(response.Chapters, filter).ToList();
             if (chapters.Count == 0)
             {
                 AnsiConsole.MarkupLine("\n[yellow]За вашим запитом не знайдено жодного розділу манґи, спробуйте прибрати зайві опції.\n[/]");
                 return;
             }
 
-            AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено {N_CHAPTERS_OF_THIS_MANGA(chapters.Count, displayTitle)}");
+            AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено {N_CHAPTERS_OF_THIS_MANGA(chapters.Count, title)}");
             AnsiConsole.Write(ChaptersFoundTable(chapters));
 
             if (ListSelected) return;
 
+            // download
 
-            var title = Title ?? displayTitle;
-            var root = GetRootDirectory(title);
+            var title_save = Title ?? title ?? UNNAMED_MANGA;
+            var root = GetRootDirectory(title_save);
 
             Exception? exception = null;
             var downloading = new List<Task>(chapters.Count);
@@ -268,8 +279,8 @@ namespace MiUD.CLI.MangaRequestHandlers
                             var pages = await _client.GetChapterPages(chapter.URL);
 
                             DownloadTask downloader = Cbz
-                                ? new CbzDownloadTask(CbzFileName(title, chapter), root)
-                                : new RawDownloadTask();
+                                ? new DownloadTask_Cbz(CbzFileName(title_save, chapter), root)
+                                : new DownloadTask_Raw();
 
                             downloading.Add(downloader.Of(pages, path, chapter.Chapter, Chapterize).Run(progress));
                         }
@@ -289,27 +300,33 @@ namespace MiUD.CLI.MangaRequestHandlers
             });
 
             var message = downloading.Count == chapters.Count
-                ? "[green]Манґа завантажена![/]\n"
+                ?       "[green]Манґа завантажена![/]\n"
                 : $"[darkorange]Манґа завантажена частково.[/] Причина:{EXCEPTION_AS_REASON(exception)}";
             AnsiConsole.MarkupLine(message);
         }
 
         // SINGLE
 
-        private async Task DownloadSingleChapter()
+        private async Task SingleChapter_Download()
         {
             AnsiConsole.MarkupLine("Виконую команду [yellow][[завантаження одного розділу]][/]");
             
-            MangaChapter chapter = null!;
-            List<string> pages   = null!;
             string       title   = null!;
+            List<string> pages   = null!;
+            MangaChapter chapter = null!;
 
             await AnsiConsole.Status().StartAsync("...", async ctx =>
             {
-                ctx.SetStatus("Отримання інформації...", STATUS_COLOR); ;
-                pages   =          await _client.GetChapterPages  (URL);
-                chapter =          await _client.GetChapterDetails(URL);
-                title   = Title ?? await _client.GetMangaTitle    (URL);
+                ctx.SetStatus("Отримання інформації...", STATUS_COLOR);
+                var task_title   = Title != null
+                    ? Task.FromResult<string?>(Title)
+                    :              _client.GetMangaTitle    (URL);
+                var task_pages   = _client.GetChapterPages  (URL);
+                var task_chapter = _client.GetChapterDetails(URL);
+                await Task.WhenAll(task_pages, task_chapter, task_title);
+                title   = await task_title ?? UNNAMED_MANGA;
+                pages   = await task_pages;
+                chapter = await task_chapter;
             });
 
             var root = GetRootDirectory(title);
@@ -324,8 +341,8 @@ namespace MiUD.CLI.MangaRequestHandlers
                 var progress = NewChapterProgressTask(ctx, chapter);
 
                 DownloadTask downloader = Cbz
-                    ? new CbzDownloadTask(CbzChapterName(title, chapter), root)
-                    : new RawDownloadTask();
+                    ? new DownloadTask_Cbz(CbzChapterName(title, chapter), root)
+                    : new DownloadTask_Raw();
 
                 await downloader.Of(pages, path, chapter.Chapter, Chapterize).Run(progress);
 

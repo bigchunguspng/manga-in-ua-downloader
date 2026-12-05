@@ -5,7 +5,7 @@ using Spectre.Console;
 namespace MiUD.Download
 {
     /// Downloads all chapter's pages and adds them to a specified cbz-archive.
-    public class CbzDownloadTask(string filename, string root_directory) : RawDownloadTask
+    public class DownloadTask_Cbz(string filename, string root) : DownloadTask_Raw
     {
         public override async Task Run(ProgressTask progress)
         {
@@ -15,7 +15,7 @@ namespace MiUD.Download
 
             var pattern = Chapterize ? "*.*" : $"{Chapter} - *.*";
             var pages = Directory.GetFiles(Location, pattern);
-            var archive = Path.Combine(root_directory, filename);
+            var archive = Path.Combine(root, filename);
 
             await AddPagesToArchive(pages, archive);
 

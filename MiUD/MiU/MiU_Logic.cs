@@ -4,14 +4,16 @@ namespace MiUD.MiU;
 
 public static class MiU_Logic
 {
+    private static IEnumerable<IGrouping<MangaChapterKey, MangaChapter>>? _translationsByChapter;
+
     private static IEnumerable<IGrouping<MangaChapterKey, MangaChapter>>
         MapChapters
-        (List<ChapterDetails> api_chapters) => api_chapters
+        (List<ChapterDetails> api_chapters) => _translationsByChapter ??= api_chapters
         .Select(x => new MangaChapter
         {
             Volume  = float.TryParse(x.Tom.Replace(',', '.'), out var v) ? v : 1,
             Chapter = float.TryParse(x.Num.Replace(',', '.'), out var c) ? c : 1,
-            Title   = string.IsNullOrWhiteSpace(x.Name) ? MiU.UNNAMED_CHAPTER : x.Name,
+            Title   = string.IsNullOrWhiteSpace(x.Name) ? UNNAMED_CHAPTER : x.Name,
             URL        = x.GetAbsURL(),
             Translator = x.Team,
         })
@@ -39,7 +41,7 @@ public static class MiU_Logic
 
                     if (string.IsNullOrWhiteSpace(translation.Translator))
                     {
-                        translation.Translator = MiU.UNNAMED_TL;
+                        translation.Translator = UNNAMED_TL;
                     }
 
                     // fix identical translator names for the same chapter
@@ -62,14 +64,12 @@ public static class MiU_Logic
         GetTranslationsByChapter
         (List<ChapterDetails> api_chapters)
     {
-        var translationsByChapter = MapChapters(api_chapters)
+        return MapChapters(api_chapters)
             .Select(x => x.ToList())
             .ToList();
-
-        return translationsByChapter;
     }
 
-    public static IEnumerable<MangaChapter> GetChaptersToDownload
+    public static IEnumerable<MangaChapter> GetChapters
         (List<ChapterDetails> api_chapters, MangaFilter? filter = null)
     {
         var chapters = MapChapters(api_chapters).SelectMany(x => x);

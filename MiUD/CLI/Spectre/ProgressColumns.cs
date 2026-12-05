@@ -1,8 +1,7 @@
-using MiUD.CLI.Spectre;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace MiUD.CLI.ConsoleExtensions;
+namespace MiUD.CLI.Spectre;
 
 public sealed class TaskNameColumn : ProgressColumn
 {

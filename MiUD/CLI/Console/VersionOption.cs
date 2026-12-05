@@ -1,6 +1,6 @@
 using System.CommandLine;
 
-namespace MiUD.CLI.ConsoleExtensions;
+namespace MiUD.CLI.Console;
 
 public class VersionOption(string[] aliases) : Option<bool>(aliases)
 {

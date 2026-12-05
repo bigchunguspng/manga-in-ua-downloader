@@ -2,11 +2,24 @@ using System.CommandLine;
 using System.CommandLine.Help;
 using Spectre.Console;
 
-namespace MiUD.CLI.ConsoleExtensions;
+namespace MiUD.CLI.Console;
 
 public class CustomHelpBuilder(LocalizationResources localization, int maxWidth = int.MaxValue)
     : HelpBuilder(localization, maxWidth)
 {
+    public static readonly CustomHelpBuilder Instance;
+
+    static CustomHelpBuilder()
+    {
+        var width = System.Console.IsOutputRedirected ? 120 : System.Console.WindowWidth;
+        Instance = new CustomHelpBuilder(Localization.Instance, width);
+    }
+
+    public void HideDefaultValue(Option option)
+    {
+        this.CustomizeSymbol(option, secondColumnText: option.Description);
+    }
+    
     private const string Indent = "  ";
 
     public override void Write(HelpContext context)
@@ -46,7 +59,7 @@ public class CustomHelpBuilder(LocalizationResources localization, int maxWidth 
         AnsiConsole.Markup    ("  [blue] ╚═╝     ╚═╝ ╚═╝[/] [yellow] ╚═════╝ [/] ╚═════╝ ");
         if (MaxWidth >= 48)
         {
-            var version = CliConfigDumpster.AssemblyVersion.Value.Split('+')[0];
+            var version = Middlewares.AssemblyVersion.Value.Split('+')[0];
             if (!string.IsNullOrWhiteSpace(version))
                 AnsiConsole.MarkupLine($"v{version}");
         }

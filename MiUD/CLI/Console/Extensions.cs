@@ -1,6 +1,6 @@
 using System.CommandLine;
 
-namespace MiUD.CLI.ConsoleExtensions;
+namespace MiUD.CLI.Console;
 
 public static class Extensions
 {

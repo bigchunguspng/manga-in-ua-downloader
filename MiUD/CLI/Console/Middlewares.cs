@@ -1,44 +1,22 @@
-using System.CommandLine;
 using System.CommandLine.Builder;
-using System.CommandLine.Help;
 using System.CommandLine.Invocation;
 using System.Reflection;
 using System.Text.Json;
-using MiUD.CLI.Commands;
 using Spectre.Console;
 
-namespace MiUD.CLI.ConsoleExtensions;
+namespace MiUD.CLI.Console;
 
-public static class CliConfigDumpster
+public static class Middlewares
 {
-    public static readonly HelpBuilder HelpBuilder;
+    // ERRORS
 
-    static CliConfigDumpster()
-    {
-        var width = Console.IsOutputRedirected ? 120 : Console.WindowWidth;
-        HelpBuilder = new CustomHelpBuilder(Localization.Instance, width);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_Chapter);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_ChapterFrom);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_ChapterTo);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_Volume);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_VolumeFrom);
-        HelpBuilder.HideDefaultValue(RootCommandBuilder.Op_VolumeTo);
-    }
-
-    private static void HideDefaultValue(this HelpBuilder builder, Option option)
-    {
-        builder.CustomizeSymbol(option, secondColumnText: option.Description);
-    }
-
-
-    // MIDDLEWARES
-
-    public static CommandLineBuilder UseParseErrorReporting(this CommandLineBuilder builder)
+    public static CommandLineBuilder UseParseErrorReporting
+        (this CommandLineBuilder builder)
     {
         builder.AddMiddleware(async (context, next) =>
         {
             if (context.ParseResult.Errors.Count > 0)
-                context.InvocationResult = new ParseErrorResult(HelpBuilder);
+                context.InvocationResult = new ParseErrorResult(CustomHelpBuilder.Instance);
             else
                 await next(context);
         }, MiddlewareOrder.ErrorReporting);
@@ -46,7 +24,15 @@ public static class CliConfigDumpster
         return builder;
     }
 
-    public static CommandLineBuilder UseVersion(this CommandLineBuilder builder, params string[] aliases)
+    // VERSION
+
+    private const string
+        REPO     = "bigchunguspng/manga-in-ua-downloader",
+        RELEASES = "https://" +     "github.com/"       + REPO + "/releases",
+        LATEST   = "https://" + "api.github.com/repos/" + REPO + "/releases/latest";
+
+    public static CommandLineBuilder UseVersion
+        (this CommandLineBuilder builder, params string[] aliases)
     {
         var versionOption = new VersionOption(aliases);
 
@@ -56,7 +42,7 @@ public static class CliConfigDumpster
             if (context.ParseResult.FindResultFor(versionOption) is not null)
             {
                 if (context.ParseResult.Errors.Any(e => e.SymbolResult?.Symbol is VersionOption))
-                    context.InvocationResult = new ParseErrorResult(HelpBuilder);
+                    context.InvocationResult = new ParseErrorResult(CustomHelpBuilder.Instance);
                 else
                 {
                     var current = AssemblyVersion.Value;
@@ -67,10 +53,12 @@ public static class CliConfigDumpster
                         if (latest is null) return;
 
                         var x = CompareVersions(current.Split('+')[0], latest.tag_name);
-                        var hint = x > 0 ? "(новіша)" : x < 0 ? "(старіша)" : "";
+                        var hint
+                            = x > 0 ? "(новіша)"
+                            : x < 0 ? "(старіша)" : "";
                         AnsiConsole.MarkupLine($"[yellow]Остання версія:[/] {latest.tag_name} [dim]{hint}[/]\n");
                         AnsiConsole.MarkupLine("[yellow]Завантажити:[/]");
-                        AnsiConsole.MarkupLine("[deeppink3]https://github.com/bigchunguspng/manga-in-ua-downloader/releases[/]\n");
+                        AnsiConsole.MarkupLine($"[deeppink3]{RELEASES}[/]\n");
                     }
                     catch
                     {
@@ -85,12 +73,16 @@ public static class CliConfigDumpster
         return builder;
     }
 
+    public static readonly Lazy<string> AssemblyVersion = new(() =>
+    {
+        var assembly = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
+        var versionAttribute = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+        return versionAttribute is null
+            ? assembly.GetName().Version?.ToString().TrimEnd('0', '.') ?? "" // 2.5.4.0 -> 2.5.4
+            : versionAttribute.InformationalVersion;                         // 2.5.4+f582fa6fe…
+    });
 
-    // FETCH VERSIONS
-
-    private record LatestReleaseInfo(string tag_name);
-
-    private const string LATEST = "https://api.github.com/repos/bigchunguspng/manga-in-ua-downloader/releases/latest";
+    private record            LatestReleaseInfo(string tag_name);
 
     private static async Task<LatestReleaseInfo?> GetLatestVersion()
     {
@@ -100,15 +92,6 @@ public static class CliConfigDumpster
         var content = await response.Content.ReadAsStringAsync();
         return JsonSerializer.Deserialize<LatestReleaseInfo>(content);
     }
-
-    public static readonly Lazy<string> AssemblyVersion = new(() =>
-    {
-        var assembly = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
-        var versionAttribute = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
-        return versionAttribute is null
-            ? assembly.GetName().Version?.ToString().TrimEnd('0', '.') ?? "" // 2.5.4.0 -> 2.5.4
-            : versionAttribute.InformationalVersion;                         // 2.5.4+f582fa6fe…
-    });
 
     private static int CompareVersions(string current, string latest)
     {

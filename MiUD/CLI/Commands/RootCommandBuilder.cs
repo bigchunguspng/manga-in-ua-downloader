@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.CommandLine.Invocation;
+using MiUD.CLI.Console;
 using MiUD.MiU;
 
 namespace MiUD.CLI.Commands;
@@ -81,6 +82,14 @@ public static class RootCommandBuilder
         Op_OnlyTranslator  .ArgumentHelpName = _nick;
         Op_PreferTranslator.ArgumentHelpName = _nick;
         Op_Search          .ArgumentHelpName = _query;
+
+        var hb = CustomHelpBuilder.Instance;
+        hb.HideDefaultValue(Op_Chapter);
+        hb.HideDefaultValue(Op_ChapterFrom);
+        hb.HideDefaultValue(Op_ChapterTo);
+        hb.HideDefaultValue(Op_Volume);
+        hb.HideDefaultValue(Op_VolumeFrom);
+        hb.HideDefaultValue(Op_VolumeTo);
 
         Cmd_Root.AddArgument(Arg_URL);
         Cmd_Root.Handler = handler;

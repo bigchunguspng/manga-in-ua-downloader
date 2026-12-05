@@ -2,7 +2,7 @@ using System.CommandLine;
 using System.CommandLine.Parsing;
 using Spectre.Console;
 
-namespace MiUD.CLI.ConsoleExtensions;
+namespace MiUD.CLI.Console;
 
 public class Localization : LocalizationResources
 {

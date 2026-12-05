@@ -3,7 +3,7 @@ using System.CommandLine.Invocation;
 using System.CommandLine.IO;
 using Spectre.Console;
 
-namespace MiUD.CLI.ConsoleExtensions;
+namespace MiUD.CLI.Console;
 
 public class ParseErrorResult(HelpBuilder help) : IInvocationResult
 {

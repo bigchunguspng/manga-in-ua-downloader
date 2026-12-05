@@ -1,6 +1,6 @@
 ﻿namespace MiUD.MiU;
 
-public static class MiU
+public static class Literals
 {
     public const string
         UNNAMED_MANGA   = "Без назви",

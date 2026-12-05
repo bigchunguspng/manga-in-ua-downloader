@@ -1,9 +1,9 @@
-using MiUD.CLI.ConsoleExtensions;
+using MiUD.CLI.Spectre;
 using MiUD.MiU;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace MiUD.CLI.MangaRequestHandlers;
+namespace MiUD.CLI.Commands;
 
 public partial class Handler_MiU
 {

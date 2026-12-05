@@ -7,9 +7,9 @@ using Spectre.Console;
 using TextCopy;
 using Root = MiUD.CLI.Commands.RootCommandBuilder;
 
-namespace MiUD.CLI.MangaRequestHandlers;
+namespace MiUD.CLI.Commands;
 
-public partial class Handler_MiU : IMangaRequestHandler
+public partial class Handler_MiU : IMangaResourceHandler
 {
     private readonly Regex
         _r_url = new(@"^https?:\/\/manga\.in\.ua\/(?:(?:mangas)|(?:chapters))\/\S+");
@@ -25,9 +25,9 @@ public partial class Handler_MiU : IMangaRequestHandler
     private bool   ListChapters, ListSelected;
     private string URL = null!;
 
-    public string Supported_URL => MiU_Client.URL;
+    public string MainPage_URL => MiU_Client.URL;
 
-    public bool CanHandleThis(string url) => _r_url.IsMatch(url);
+    public bool CanHandle(string url) => _r_url.IsMatch(url);
 
     // SEARCH
 

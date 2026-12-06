@@ -55,11 +55,10 @@ public class MiU_Client
         Search
         (string query, int page = 1)
     {
-        var response = await _client.GetAsync
-            ($"/engine/ajax/mgsearch.php?mode=page&q={query}&page={page}");
-        response.EnsureSuccessStatusCode();
-        var json = await response.Content.ReadAsStringAsync();
-        var data = JsonSerializer.Deserialize<MangaSearchResponse>(json, JsonOps);
+        var json = await _client
+            .GetAsync($"/engine/ajax/mgsearch.php?mode=page&q={query}&page={page}")
+            .ReadContent();
+        var    data = JsonSerializer.Deserialize<MangaSearchResponse>(json, JsonOps);
         return data ?? throw new Exception("Failed to parse API response.");
     }
 
@@ -67,43 +66,26 @@ public class MiU_Client
         GetChapters
         (string manga_url)
     {
-        var manga_id = GetMangaId(manga_url);
-        return await GetChapters(manga_id);
+        var manga_id = GetMangaId (manga_url);
+        return await   GetChapters(manga_id);
     }
 
     public async Task<MangaChaptersResponse>
         GetChapters
         (int manga_id)
     {
-        var response = await _client.PostAsync
-            ($"/engine/ajax/controller.php?mod=mgchapters&news_id={manga_id}", null);
-        response.EnsureSuccessStatusCode();
-        var json = await response.Content.ReadAsStringAsync();
-        var data = JsonSerializer.Deserialize<MangaChaptersResponse>(json, JsonOps);
+        var json = await _client
+            .PostAsync($"/engine/ajax/controller.php?mod=mgchapters&news_id={manga_id}", null)
+            .ReadContent();
+        var    data = JsonSerializer.Deserialize<MangaChaptersResponse>(json, JsonOps);
         return data ?? throw new Exception("Failed to parse API response.");
-    }
-
-    public async Task<List<string>>
-        GetChapterPages
-        (string chapter_url)
-    {
-        // todo test with both full and relative urls
-
-        var response = await _client.GetAsync(chapter_url);
-        response.EnsureSuccessStatusCode();
-        var html = await response.Content.ReadAsStringAsync();
-
-        var matches = _r_chapter_page.Matches(html);
-        return matches.Select(x => $"{URL}{x.Groups[1].Value}").ToList();
     }
 
     public async Task<string?>
         GetMangaTitle
         (string url)
     {
-        var response = await _client.GetAsync(url);
-        response.EnsureSuccessStatusCode();
-        var html = await response.Content.ReadAsStringAsync();
+        var html = await _client.GetAsync(url).ReadContent();
 
         var regex = IsMangaPageURL(url)
             ? _r_title_m_page
@@ -115,20 +97,28 @@ public class MiU_Client
             : null;
     }
 
+    public async Task<List<string>>
+        GetChapterPages
+        (string chapter_url)
+    {
+        var html = await _client.GetAsync(chapter_url).ReadContent();
+
+        var    matches = _r_chapter_page.Matches(html);
+        return matches.Select(x => $"{URL}{x.Groups[1].Value}").ToList();
+    }
+
     public async Task<MangaChapter>
         GetChapterDetails
         (string chapter_url)
     {
-        var response = await _client.GetAsync(chapter_url);
-        response.EnsureSuccessStatusCode();
-        var html = await response.Content.ReadAsStringAsync();
+        var html = await _client.GetAsync(chapter_url).ReadContent();
 
         var match_o = _r_other_c_page.Match(html);
         var chapter = new MangaChapter
         {
-            Volume  = float.TryParse(match_o.Groups[2].Value, out var v) ? v : 1,
-            Chapter = float.TryParse(match_o.Groups[1].Value, out var c) ? c : 1,
-            Title   =                match_o.Groups[3].Value.MakeNull_IfWhiteSpace() ?? UNNAMED_CHAPTER,
+            Volume  = match_o.Groups[2].Value.ParseF32(1),
+            Chapter = match_o.Groups[1].Value.ParseF32(1),
+            Title   = match_o.Groups[3].Value.MakeNull_IfWhiteSpace() ?? UNNAMED_CHAPTER,
             URL        = null!,
             Translator = null!,
             IsAlt      = false,

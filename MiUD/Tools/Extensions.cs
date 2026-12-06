@@ -14,4 +14,20 @@ public static class Extensions
 
     public static string? MakeNull_IfWhiteSpace
         (this string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
+    
+    // PARSING
+
+    public static float ParseF32
+        (this string text, float fallback)
+        => float.TryParse(text.Replace(',', '.'), out var f32) ? f32 : fallback;
+
+    // HTTP
+
+    public static async Task<string> ReadContent
+        (this Task<HttpResponseMessage> request)
+    {
+        var response = await request;
+        _ = response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsStringAsync();
+    }
 }

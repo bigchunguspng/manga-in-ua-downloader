@@ -12,11 +12,11 @@ public static class MiU_Logic
         (List<ChapterDetails> api_chapters) => _translationsByChapter ??= api_chapters
         .Select(x => new MangaChapter
         {
-            Volume  = float.TryParse(x.Tom.Replace(',', '.'), out var v) ? v : 1,
-            Chapter = float.TryParse(x.Num.Replace(',', '.'), out var c) ? c : 1,
+            Volume     = x.Tom.ParseF32(1),
+            Chapter    = x.Num.ParseF32(1),
             Title      = x.Name.MakeNull_IfWhiteSpace() ?? UNNAMED_CHAPTER,
-            URL        = x.GetAbsURL(),
             Translator = x.Team,
+            URL        = x.GetAbsURL(),
         })
         .GroupBy(x => new MangaChapterKey(x.Volume, x.Chapter))
         .Select(chapterTranslations =>

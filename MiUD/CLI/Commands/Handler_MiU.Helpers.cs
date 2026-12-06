@@ -52,7 +52,7 @@ public partial class Handler_MiU
         var count = chapters.Count;
 
         var table = CreateChaptersTable();
-        if (translationsByChapter != null) 
+        if (translationsByChapter != null)
             table.AddColumn(new TableColumn("ALT"));
 
         var volumes = chapters

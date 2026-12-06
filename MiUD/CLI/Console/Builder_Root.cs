@@ -6,7 +6,7 @@ namespace MiUD.CLI.Console;
 
 public static class Builder_Root
 {
-    private const string 
+    private const string
         _chapter = "розділ",
         _volume  = "том",
         _nick    = "нік",

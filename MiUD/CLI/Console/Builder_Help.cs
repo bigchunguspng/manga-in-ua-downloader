@@ -120,7 +120,7 @@ public class Builder_Help(LocalizationResources localization)
         }
     };
 
-    ///  Writes a help section describing a command's arguments. 
+    ///  Writes a help section describing a command's arguments.
     private HelpSectionDelegate CommandArgumentsSection() => ctx =>
     {
         var commandArguments = GetCommandArgumentRows(ctx.Command, ctx).ToArray();
@@ -139,7 +139,7 @@ public class Builder_Help(LocalizationResources localization)
     };
 
 
-    ///  Writes a help section describing a command's options. 
+    ///  Writes a help section describing a command's options.
     private HelpSectionDelegate OptionsSection() => ctx =>
     {
         // by making this logic more complex, we were able to get some nice perf wins elsewhere
@@ -187,7 +187,7 @@ public class Builder_Help(LocalizationResources localization)
         AnsiConsole.WriteLine();
     };
 
-    ///  Writes a help section describing a command's subcommands. 
+    ///  Writes a help section describing a command's subcommands.
     /*private HelpSectionDelegate SubcommandsSection() => ctx =>
     {
         var subcommands = ctx.Command.Subcommands.Where(x => !x.IsHidden).Select(x => GetTwoColumnRow(x, ctx)).ToArray();

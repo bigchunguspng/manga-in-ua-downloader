@@ -77,7 +77,7 @@ public static class MiU_Logic
         if (filter is not null)
             chapters = chapters.Where(filter.ChapterNumberIsRequested);
 
-        if (filter is null 
+        if (filter is null
          || filter.Translator is null)
             return chapters.Where(x => x.IsMainTranslation);
 

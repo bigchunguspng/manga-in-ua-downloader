@@ -251,7 +251,7 @@ public partial class Handler_MiU : IMangaResourceHandler
         return await _client.ResolveURL(id);
     });
 
-    private async Task<(string? title, MangaChaptersResponse response)> 
+    private async Task<(string? title, MangaChaptersResponse response)>
         WithStatus_GetMangaInfo
         () => await AnsiConsole.Status().StartAsync("...", async ctx =>
     {

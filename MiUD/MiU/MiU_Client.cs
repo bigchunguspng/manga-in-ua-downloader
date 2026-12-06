@@ -85,11 +85,11 @@ public class MiU_Client
         GetMangaTitle
         (string url)
     {
-        var html = await _client.GetAsync(url).ReadContent();
-
         var regex = IsMangaPageURL(url)
             ? _r_title_m_page
             : _r_title_c_page;
+
+        var html = await GetHTML_Cached(url);
 
         var    match = regex.Match(html);
         return match.Success
@@ -101,7 +101,7 @@ public class MiU_Client
         GetChapterPages
         (string chapter_url)
     {
-        var html = await _client.GetAsync(chapter_url).ReadContent();
+        var html = await GetHTML_Cached(chapter_url);
 
         var    matches = _r_chapter_page.Matches(html);
         return matches.Select(x => $"{URL}{x.Groups[1].Value}").ToList();
@@ -111,7 +111,7 @@ public class MiU_Client
         GetChapterDetails
         (string chapter_url)
     {
-        var html = await _client.GetAsync(chapter_url).ReadContent();
+        var html = await GetHTML_Cached(chapter_url);
 
         var match_o = _r_other_c_page.Match(html);
         var chapter = new MangaChapter
@@ -126,6 +126,21 @@ public class MiU_Client
 
         return chapter;
     }
+
+    // CACHE
+
+    private async Task<string> GetHTML_Cached(string url)
+    {
+        lock (_cache)
+        {
+            if (_cache.ContainsKey(url) == false)
+                _cache[url] = new(_client.GetAsync(url).ReadContent());
+        }
+
+        return await _cache[url].Value;
+    }
+
+    private readonly Dictionary<string, Lazy<Task<string>>> _cache = [];
 }
 
 public class MangaSearchResponse

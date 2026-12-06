@@ -94,18 +94,7 @@ public partial class Handler_MiU : IMangaResourceHandler
     {
         AnsiConsole.MarkupLine("Виконую команду [yellow][[перелік всіх розділів]][/]");
 
-        string?               title    = null;
-        MangaChaptersResponse response = null!; 
-
-        await AnsiConsole.Status().StartAsync("...", async ctx =>
-        {
-            ctx.SetStatus("Отримання інформації...", STATUS_COLOR);
-            var task_response = _client.GetChapters  (URL);
-            var task_title    = _client.GetMangaTitle(URL);
-            await Task.WhenAll(task_response, task_title);
-            response = await task_response;
-            title    = await task_title;
-        });
+        var (title, response) = await WithStatus_GetMangaInfo();
 
         var chapters     = MiU_Logic.GetChapters             (response.Chapters).ToList();
         var translations = MiU_Logic.GetTranslationsByChapter(response.Chapters);
@@ -120,18 +109,7 @@ public partial class Handler_MiU : IMangaResourceHandler
     {
         AnsiConsole.MarkupLine($"Виконую команду [yellow][[{(ListSelected ? "перелік" : "завантаження")} декількох розділів]][/]");
 
-        string?               title    = null;
-        MangaChaptersResponse response = null!;
-
-        await AnsiConsole.Status().StartAsync("...", async ctx =>
-        {
-            ctx.SetStatus("Отримання інформації...", STATUS_COLOR);
-            var task_response = _client.GetChapters  (URL);
-            var task_title    = _client.GetMangaTitle(URL);
-            await Task.WhenAll(task_response, task_title);
-            response = await task_response;
-            title    = await task_title;
-        });
+        var (title, response) = await WithStatus_GetMangaInfo();
 
         var filter = new MangaFilter
         (
@@ -216,23 +194,7 @@ public partial class Handler_MiU : IMangaResourceHandler
     {
         AnsiConsole.MarkupLine("Виконую команду [yellow][[завантаження одного розділу]][/]");
 
-        string       title   = null!;
-        List<string> pages   = null!;
-        MangaChapter chapter = null!;
-
-        await AnsiConsole.Status().StartAsync("...", async ctx =>
-        {
-            ctx.SetStatus("Отримання інформації...", STATUS_COLOR);
-            var task_title   = Title != null
-                ? Task.FromResult<string?>(Title)
-                :              _client.GetMangaTitle    (URL);
-            var task_pages   = _client.GetChapterPages  (URL);
-            var task_chapter = _client.GetChapterDetails(URL);
-            await Task.WhenAll(task_pages, task_chapter, task_title);
-            title   = await task_title ?? UNNAMED_MANGA;
-            pages   = await task_pages;
-            chapter = await task_chapter;
-        });
+        var (title, pages, chapter) = await WithStatus_GetChapterInfo();
 
         var root = GetRootDirectory(title);
         var path = Path.Combine(root, VolumeDirectoryName(chapter.Volume));
@@ -256,4 +218,31 @@ public partial class Handler_MiU : IMangaResourceHandler
 
         AnsiConsole.MarkupLine("[green]Розділ завантажений![/]\n");
     }
+
+    // STATUS WRAPPERS
+
+    private async Task<(string? title, MangaChaptersResponse response)> 
+        WithStatus_GetMangaInfo
+        () => await AnsiConsole.Status().StartAsync("...", async ctx =>
+    {
+        ctx.SetStatus("Отримання інформації...", STATUS_COLOR);
+        var task_response = _client.GetChapters  (URL);
+        var task_title    = _client.GetMangaTitle(URL);
+        await Task.WhenAll(task_response, task_title);
+        return (await task_title, await task_response);
+    });
+
+    private async Task<(string title, List<string> pages, MangaChapter chapter)>
+        WithStatus_GetChapterInfo
+        () => await AnsiConsole.Status().StartAsync("...", async ctx =>
+    {
+        ctx.SetStatus("Отримання інформації...", STATUS_COLOR);
+        var task_title   = Title != null
+            ? Task.FromResult<string?>(Title)
+            :              _client.GetMangaTitle    (URL);
+        var task_pages   = _client.GetChapterPages  (URL);
+        var task_chapter = _client.GetChapterDetails(URL);
+        await Task.WhenAll(task_pages, task_chapter, task_title);
+        return (await task_title ?? UNNAMED_MANGA, await task_pages, await task_chapter);
+    });
 }

@@ -11,7 +11,8 @@ namespace MiUD.CLI.Commands;
 public partial class Handler_MiU : IMangaResourceHandler
 {
     private readonly Regex
-        _r_url = new(@"^https?:\/\/manga\.in\.ua\/(?:(?:mangas)|(?:chapters))\/\S+");
+        _r_int = new(@"^\d+"),
+        _r_url = new(@"^(?:(\d+)|https?:\/\/manga\.in\.ua\/(?:(?:mangas)|(?:chapters))\/\S+)");
 
     private readonly MiU_Client _client = new();
 
@@ -26,7 +27,18 @@ public partial class Handler_MiU : IMangaResourceHandler
 
     public string MainPage_URL => MiU_Client.URL;
 
-    public bool CanHandle(string url) => _r_url.IsMatch(url);
+    public bool CanHandle(string url)
+    {
+        var match = _r_url.Match(url);
+        if (match.Success)
+        {
+            var    g1 = match.Groups[1];
+            return g1.Success == false         // URL match
+             || int.TryParse(g1.Value, out _); //  id match
+        }
+
+        return false;
+    }
 
     // LIST / DOWNLOAD
 
@@ -74,6 +86,13 @@ public partial class Handler_MiU : IMangaResourceHandler
         Translator         = only_tl ?? pref_tl;
         OnlyThisTranslator = only_tl != null;
 
+
+        var match = _r_int.Match(URL);
+        if (match.Success && int.TryParse(match.Value, out var id))
+        {
+            URL = await WithStatus_ResolveURL(id) ?? "";
+        }
+
         if      (MiU_Client.IsChapterPageURL(URL))
         {
             await SingleChapter_Download();
@@ -83,7 +102,11 @@ public partial class Handler_MiU : IMangaResourceHandler
             if (ListChapters) await Chapters_ListAll();
             else              await Chapters_ListOrDownload();
         }
-        else return 1; // unexpected path
+        else
+        {
+            AnsiConsole.MarkupLine("\n[yellow]Отримане посилання не вказує на манґу чи її розділ.\n[/]");
+            return 1;
+        }
 
         return 0;
     }
@@ -220,6 +243,13 @@ public partial class Handler_MiU : IMangaResourceHandler
     }
 
     // STATUS WRAPPERS
+
+    private async Task<string?> WithStatus_ResolveURL
+        (int id) => await AnsiConsole.Status().StartAsync("...", async ctx =>
+    {
+        ctx.SetStatus("Перенаправлення...", STATUS_COLOR);
+        return await _client.ResolveURL(id);
+    });
 
     private async Task<(string? title, MangaChaptersResponse response)> 
         WithStatus_GetMangaInfo

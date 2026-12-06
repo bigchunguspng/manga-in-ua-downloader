@@ -51,6 +51,14 @@ public class MiU_Client
 
     // LOGIC (HTTP calls)
 
+    public async Task<string?>
+        ResolveURL(int id)
+    {
+        var response = await _client
+            .SendAsync(new HttpRequestMessage(HttpMethod.Head, $"/-/{id}-.html"));
+        return response.RequestMessage?.RequestUri?.ToString();
+    }
+
     public async Task<MangaSearchResponse>
         Search
         (string query, int page = 1)
@@ -152,6 +160,7 @@ public class MangaSearchResponse
 
 public class MangaDetails
 {
+    public int    Num   { get; set; }
     public int    Id    { get; set; }       // 189,
     public string Name  { get; set; } = ""; // "Доктор Стоун",
     public string Type  { get; set; } = ""; // "Манґа",
@@ -162,7 +171,7 @@ public class MangaDetails
     public bool   Adult { get; set; }       // false,
     public bool   Lic   { get; set; }       // false, // NOTE-2026-12-06: isn't returned by the used endpoint.
 
-    public int    Id_Digits   => Math.Max(1, (int)Math.Log10(Id) + 1);
+    public int    Num_Digits  => Math.Max(1, (int)Math.Log10(Num) + 1);
 
     public string GetAbsURL() => MiU_Client.GetAbsoluteURL(Url);
 }

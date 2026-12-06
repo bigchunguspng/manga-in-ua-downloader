@@ -42,15 +42,15 @@ public partial class Handler_MiU
         var pages_loaded = 0;
         var pages_total  = 1;
         var picked_next  = false;
-        int pad_id   = 1,
+        int pad_num  = 1,
             pad_type = 2,
             pad_year = 2,
             pad_ch   = 2;
 
-        var nothing = new MangaDetails { Id =  0, Name = "[dim]НІЧОГО[/]\n" };
-        var cancel  = new MangaDetails { Id = -1 };
-        var go_next = new MangaDetails { Id = -2, Name = "[dim]НАСТУПНА"  + " СТОРІНКА[/]\n" };
-        var go_prev = new MangaDetails { Id = -3, Name = "[dim]ПОПЕРЕДНЯ" + " СТОРІНКА[/]\n" };
+        var nothing = new MangaDetails { Num =  0, Name = "[dim]НІЧОГО[/]\n" };
+        var cancel  = new MangaDetails { Num = -1 };
+        var go_next = new MangaDetails { Num = -2, Name = "[dim]НАСТУПНА"  + " СТОРІНКА[/]\n" };
+        var go_prev = new MangaDetails { Num = -3, Name = "[dim]ПОПЕРЕДНЯ" + " СТОРІНКА[/]\n" };
 
         REPEAT:
 
@@ -81,13 +81,13 @@ public partial class Handler_MiU
 
             var page_start_number = page == 1
                 ? 1
-                : 1 + pages[^1][^1].Id;
+                : 1 + pages[^1][^1].Num;
             for (var i = 0; i < response.Items.Count; i++)
             {
                 var item = response.Items[i];
-                item.Id = page_start_number + i;
-                item.Ch = item.Ch.Replace(',', '.');
-                item.St = item.St.ToLower();
+                item.Num = page_start_number + i;
+                item.Ch  = item.Ch.Replace(',', '.');
+                item.St  = item.St.ToLower();
                 if (item.Type.IsNull_OrWhiteSpace()) item.Type = "--";
                 if (item.Year.IsNull_OrWhiteSpace()) item.Year = "--";
                 if (item.Ch  .IsNull_OrWhiteSpace()) item.Ch   = "--";
@@ -103,7 +103,7 @@ public partial class Handler_MiU
 
         var items = pages[page - 1];
 
-        pad_id   = Math.Max(pad_id  , items.Max(x => x.Id_Digits  ));
+        pad_num  = Math.Max(pad_num , items.Max(x => x.Num_Digits ));
         pad_type = Math.Max(pad_type, items.Max(x => x.Type.Length));
         pad_year = Math.Max(pad_year, items.Max(x => x.Year.Length));
         pad_ch   = Math.Max(pad_ch  , items.Max(x => x.Ch  .Length));
@@ -183,17 +183,18 @@ public partial class Handler_MiU
 
         string GetMangaDetailsCard(MangaDetails item)
         {
-            if (item.Id < 1) return new string(' ', 2 + pad_id) + item.Name;
+            if (item.Num < 1) return new string(' ', 2 + pad_num) + item.Name;
 
             var st_color = GetTranslationStateStyle(item.St);
             var sb = new StringBuilder()
-                .Append(' ', pad_id   - item.Id_Digits)
-                .Append($"{item.Id}. ")
+                .Append(' ', pad_num  - item.Num_Digits)
+                .Append($"{item.Num}. ")
                 .Append($"[white]{item.Name.EscapeMarkup()}[/]");
-            if (item.Lic)   sb.Append(" [mediumpurple](ЛІЦЕНЗОВАНО)[/]");
-            if (item.Adult) sb.Append(" [red1](18+)[/]");
+            if (item.Lic    ) sb.Append( " [mediumpurple](ЛІЦЕНЗОВАНО)[/]");
+            if (item.Adult  ) sb.Append( " [red1](18+)[/]");
+            if (item.Num > 0) sb.Append($" [dim]#{item.Id}[/]");
             sb
-                .Append('\n').Append(' ', pad_id + 4)
+                .Append('\n').Append(' ', pad_num + 4)
                 .Append($"[dim]{item.Type}, [/]")
                 .Append(' ', pad_type - item.Type.Length)
                 .Append($"[dim]{item.Year}, [/]")
@@ -216,7 +217,7 @@ public partial class Handler_MiU
 
             foreach (var item in window)
             {
-                AnsiConsole.Markup(item.Id == choice.Id ? "> " : "  ");
+                AnsiConsole.Markup(item.Num == choice.Num ? "> " : "  ");
                 AnsiConsole.MarkupLine(GetMangaDetailsCard(item));
             }
 

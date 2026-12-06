@@ -44,7 +44,7 @@ public static class Builder_Root
     public static Command Build(ICommandHandler handler)
     {
         Cmd_Root.Description = $"[bold]Ця програма[/] завантажує [yellow]манґу[/] з сайту [deeppink3]{MiU_Client.URL}[/].";
-        Arg_URL .Description = "Посилання на [yellow]сторінку манґи чи її розділ[/].";
+        Arg_URL .Description = "Посилання на [yellow]сторінку манґи чи її розділ[/]. [dim](aбо просто номер)[/]";
 
         AddOption(Op_Chapter,            "Розділ, що слід завантажити.");
         AddOption(Op_ChapterFrom, "Перший розділ, що слід завантажити.");

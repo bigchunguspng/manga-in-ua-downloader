@@ -12,12 +12,13 @@ public partial class Handler_MiU
 
     private const string STATUS_COLOR = "yellow";
 
-    private string GetTranslationStateStyle(string st)
+    private static string GetTranslationStateStyle(string st)
     {
         return st.StartsWith("Тр", OrdinalIgnoreCase) ? "blue" : "dim";
     }
 
-    private string GetVolumeBoxPart(float volume, bool first, bool last)
+    private static string GetVolumeBoxPart
+        (float volume, bool first, bool last)
     {
         if (first)
         {
@@ -30,7 +31,8 @@ public partial class Handler_MiU
         else       return "└──┘";
     }
 
-    private string GetChapterRowStyle(List<float> volumes, float volume)
+    private static string GetChapterRowStyle
+        (List<float> volumes, float volume)
     {
         return volumes.Count == 1
             ? "default"
@@ -44,7 +46,7 @@ public partial class Handler_MiU
             };
     }
 
-    private Table ChaptersFoundTable
+    private static Table ChaptersFoundTable
         (List<MangaChapter> chapters, List<List<MangaChapter>>? translationsByChapter = null)
     {
         var count = chapters.Count;
@@ -54,8 +56,8 @@ public partial class Handler_MiU
             table.AddColumn(new TableColumn("ALT"));
 
         var volumes = chapters
-            .DistinctBy(c => c.Volume)
-            .Select(x => x.Volume)
+            .DistinctBy(x => x.Volume)
+            .Select    (x => x.Volume)
             .ToList();
 
         for (var i = 0; i < count; i++)
@@ -89,7 +91,7 @@ public partial class Handler_MiU
         return table;
     }
 
-    private Table CreateChaptersTable()
+    private static Table CreateChaptersTable()
     {
         return new Table().BorderColor(Color.White).Border(TableBorder.Simple)
             .AddColumn(new TableColumn("VOL").RightAligned())
@@ -98,7 +100,7 @@ public partial class Handler_MiU
             .AddColumn(new TableColumn("TRANSLATED BY"));
     }
 
-    private Progress GetChapterDownloadingProgress()
+    private static Progress GetChapterDownloadingProgress()
     {
         var columns = new ProgressColumn[]
         {
@@ -111,7 +113,7 @@ public partial class Handler_MiU
         return AnsiConsole.Progress().Columns(columns);
     }
 
-    private ProgressTask NewChapterProgressTask(ProgressContext ctx, MangaChapter chapter)
+    private static ProgressTask NewChapterProgressTask(ProgressContext ctx, MangaChapter chapter)
     {
         return ctx.AddTask($"Том {chapter.Volume}. Розділ {chapter.Chapter}:", maxValue: double.NaN);
     }
@@ -120,20 +122,12 @@ public partial class Handler_MiU
 
     #region STRINGS
 
-    private string ReadableExceptionText(Exception e)
+    private static string EXCEPTION_AS_REASON(Exception? e)
     {
-        var name    = e.GetType().Name.EscapeMarkup();
-        var message = e.Message       .EscapeMarkup();
-        var stack   = e.StackTrace    .EscapeMarkup();
-        return $"\n[white]{name}:[/] [red]{message}[/]\n[dim]{stack}[/]\n";
+        return e is null ? " невідома\n" : $"\n{e.ReadableText()}";
     }
 
-    private string EXCEPTION_AS_REASON(Exception? e)
-    {
-        return e is null ? " невідома\n" : $"\n{ReadableExceptionText(e)}";
-    }
-
-    private string N_CHAPTERS_OF_THIS_MANGA(int count, string? title)
+    private static string N_CHAPTERS_OF_THIS_MANGA(int count, string? title)
     {
         return title is null
             ? $"[blue]{count} розділ{Ending_UKR(count)}[/]:"
@@ -148,7 +142,7 @@ public partial class Handler_MiU
         return $"Розпочинаю завантаження до {dir}.";
     }
 
-    private string Ending_UKR(int n)
+    private static string Ending_UKR(int n)
     {
         n = n % 100;
         if (n      is >= 5 and <= 20) return "ів";
@@ -169,9 +163,9 @@ public partial class Handler_MiU
             : Environment.CurrentDirectory;
     }
 
-    private string VolumeDirectoryName(float n) => $"Том {n}";
+    private static string  VolumeDirectoryName(float n) => $"Том {n}";
 
-    private string ChapterDirectoryName(MangaChapter chapter)
+    private static string ChapterDirectoryName(MangaChapter chapter)
     {
         var name = chapter.Title == UNNAMED_CHAPTER
             ? $"Розділ {chapter.Chapter}"
@@ -180,20 +174,19 @@ public partial class Handler_MiU
         return RemoveIllegalChars(name);
     }
 
-    private string CbzChapterName(string title, MangaChapter chapter)
-    {
-        return $"{RemoveIllegalChars(title)} - Том {chapter.Volume}. Розділ {chapter.Chapter}.cbz";
-    }
+    private static string CbzChapterName
+        (string title, MangaChapter chapter) =>
+        $"{RemoveIllegalChars(title)} - Том {chapter.Volume}. Розділ {chapter.Chapter}.cbz";
 
-    private string CbzVolumeName(string title, MangaChapter chapter)
-    {
-        return $"{RemoveIllegalChars(title)} - Том {chapter.Volume}.cbz";
-    }
+    private static string CbzVolumeName
+        (string title, MangaChapter chapter) =>
+        $"{RemoveIllegalChars(title)} - Том {chapter.Volume}.cbz";
 
-    private string CbzFileName(string title, MangaChapter chapter)
-    {
-        return Chapterize ? CbzChapterName(title, chapter) : CbzVolumeName(title, chapter);
-    }
+    private string CbzFileName
+        (string title, MangaChapter chapter) =>
+        Chapterize
+            ? CbzChapterName(title, chapter)
+            : CbzVolumeName (title, chapter);
 
     private static string RemoveIllegalChars(string pathPart)
     {
@@ -214,11 +207,9 @@ public partial class Handler_MiU
 
     private static void DeleteEmptyDirectory(string path)
     {
-        if (DirectoryIsEmpty(path)) Directory.Delete(path);
+        var dir_empty = Directory.EnumerateFileSystemEntries(path).Any() == false;
+        if (dir_empty)  Directory.Delete(path);
     }
-
-    private static bool DirectoryIsEmpty(string path)
-        => Directory.EnumerateFileSystemEntries(path).Any() == false;
 
     #endregion
 }

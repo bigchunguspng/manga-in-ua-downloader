@@ -43,7 +43,7 @@ public partial class Handler_MiU : IMangaResourceHandler
         }
         catch (Exception e)
         {
-            AnsiConsole.MarkupLine(ReadableExceptionText(e));
+            AnsiConsole.MarkupLine(e.ReadableText());
 
             return -1;
         }

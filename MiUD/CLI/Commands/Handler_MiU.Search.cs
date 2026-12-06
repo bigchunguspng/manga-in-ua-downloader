@@ -23,7 +23,7 @@ public partial class Handler_MiU
         }
         catch (Exception e)
         {
-            AnsiConsole.MarkupLine(ReadableExceptionText(e));
+            AnsiConsole.MarkupLine(e.ReadableText());
 
             return -1;
         }

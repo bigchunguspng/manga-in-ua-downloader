@@ -14,7 +14,7 @@ public static class Extensions
 
     public static string? MakeNull_IfWhiteSpace
         (this string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
-    
+
     // PARSING
 
     public static float ParseF32

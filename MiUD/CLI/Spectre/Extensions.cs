@@ -4,6 +4,17 @@ namespace MiUD.CLI.Spectre;
 
 public static class Extensions
 {
+    // ...
+
+    public static string ReadableText
+        (this Exception e)
+    {
+        var name    = e.GetType().Name.EscapeMarkup();
+        var message = e.Message       .EscapeMarkup();
+        var stack   = e.StackTrace    .EscapeMarkup();
+        return $"\n[white]{name}:[/] [red]{message}[/]\n[dim]{stack}[/]\n";
+    }
+
     // STATUS
 
     public static void SetStatus

@@ -88,18 +88,12 @@ public partial class Handler_MiU : IMangaResourceHandler
                 pages_loaded = page;
             });
 
-            // handle 0..1 items results
+            // handle 0 items results
 
             _ = total = response.Total;
             if (total == 0)
             {
                 AnsiConsole.MarkupLine("\n[yellow]Нічого не знайдено.[/]\n");
-                return;
-            }
-
-            if (total == 1)
-            {
-                await SendLink(response.Items[0].Url);
                 return;
             }
 
@@ -127,14 +121,26 @@ public partial class Handler_MiU : IMangaResourceHandler
         if (pages_loaded == 1)
             AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено [blue]{total}[/] результат{Ending_UKR(total)}:");
 
-        // display selection prompt
-
         var items = pages[page - 1];
 
         pad_id   = Math.Max(pad_id  , items.Max(x => x.Id_Digits  ));
         pad_type = Math.Max(pad_type, items.Max(x => x.Type.Length));
         pad_year = Math.Max(pad_year, items.Max(x => x.Year.Length));
         pad_ch   = Math.Max(pad_ch  , items.Max(x => x.Ch  .Length));
+
+        // handle 1 item response
+
+        if (total == 1)
+        {
+            var item = items[0];
+            AnsiConsole.MarkupLine("");
+            AnsiConsole.Markup("  ");
+            AnsiConsole.MarkupLine(GetMangaDetailsCard(item));
+            await SendLink(item.Url);
+            return;
+        }
+
+        // display selection prompt
 
         var selection_title =
             "\n[yellow]Оберіть те, що вас цікавить:[/]"

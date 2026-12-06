@@ -67,11 +67,18 @@ public partial class Handler_MiU : IMangaResourceHandler
             pad_year = 2,
             pad_ch   = 2;
 
+        var nothing = new MangaDetails { Id =  0, Name = "[dim]НІЧОГО[/]\n" };
+        var cancel  = new MangaDetails { Id = -1 };
+        var go_next = new MangaDetails { Id = -2, Name = "[dim]НАСТУПНА"  + " СТОРІНКА[/]\n" };
+        var go_prev = new MangaDetails { Id = -3, Name = "[dim]ПОПЕРЕДНЯ" + " СТОРІНКА[/]\n" };
+
         REPEAT:
 
         var load_page = page > pages_loaded;
         if (load_page)
         {
+            // make API call
+
             MangaSearchResponse response = null!;
 
             await AnsiConsole.Status().StartAsync("...", async ctx =>
@@ -80,6 +87,8 @@ public partial class Handler_MiU : IMangaResourceHandler
                 response = await _client.Search(query, page);
                 pages_loaded = page;
             });
+
+            // handle 0..1 items results
 
             _ = total = response.Total;
             if (total == 0)
@@ -94,6 +103,8 @@ public partial class Handler_MiU : IMangaResourceHandler
                 return;
             }
 
+            // fix data
+
             var page_start_number = page == 1
                 ? 1
                 : 1 + pages[^1][^1].Id;
@@ -102,6 +113,7 @@ public partial class Handler_MiU : IMangaResourceHandler
                 var item = response.Items[i];
                 item.Id = page_start_number + i;
                 item.Ch = item.Ch.Replace(',', '.');
+                item.St = item.St.ToLower();
                 if (item.Type.IsNull_OrWhiteSpace()) item.Type = "--";
                 if (item.Year.IsNull_OrWhiteSpace()) item.Year = "--";
                 if (item.Ch  .IsNull_OrWhiteSpace()) item.Ch   = "--";
@@ -115,6 +127,8 @@ public partial class Handler_MiU : IMangaResourceHandler
         if (pages_loaded == 1)
             AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено [blue]{total}[/] результат{Ending_UKR(total)}:");
 
+        // display selection prompt
+
         var items = pages[page - 1];
 
         pad_id   = Math.Max(pad_id  , items.Max(x => x.Id_Digits  ));
@@ -122,50 +136,22 @@ public partial class Handler_MiU : IMangaResourceHandler
         pad_year = Math.Max(pad_year, items.Max(x => x.Year.Length));
         pad_ch   = Math.Max(pad_ch  , items.Max(x => x.Ch  .Length));
 
-        var page_tip = total > pages.Sum(x => x.Count)
-            ? $"\n[dim]Сторінка {page} з {pages_total}.[/]"
-            : "";
-        var nothing = new MangaDetails { Id =  0, Name = "[dim]НІЧОГО[/]\n" };
-        var cancel  = new MangaDetails { Id = -1 };
-        var go_next = new MangaDetails { Id = -2, Name = "[dim]НАСТУПНА"  + " СТОРІНКА[/]\n" };
-        var go_prev = new MangaDetails { Id = -3, Name = "[dim]ПОПЕРЕДНЯ" + " СТОРІНКА[/]\n" };
         var selection = new SelectionPrompt<MangaDetails>
         {
             Title =
                 "\n[yellow]Оберіть те, що вас цікавить:[/]"
               + "\n[dim]↓↑ - навігація, ENTER - обрати, ESC - вихід.[/]"
-              + page_tip,
-            PageSize = 10,
+              + (total > items.Count
+                    ? $"\n[dim]Сторінка {page} з {pages_total}.[/]"
+                    : ""),
+            PageSize        = 10,
             MoreChoicesText = "[dim]Прокрутіть вниз, щоб побачити більше варіантів.[/]",
-            CancelResult = () => cancel,
-            Converter = item =>
-            {
-                if (item.Id < 1) return new string(' ', 2 + pad_id) + item.Name;
-
-                var st_color = GetTranslationStateStyle(item.St);
-                var sb = new StringBuilder()
-                    .Append(' ', pad_id   - item.Id_Digits)
-                    .Append($"{item.Id}. ")
-                    .Append($"[white]{item.Name.EscapeMarkup()}[/]");
-                if (item.Lic)   sb.Append(" [mediumpurple](ЛІЦЕНЗОВАНО)[/]");
-                if (item.Adult) sb.Append(" [red1](18+)[/]");
-                sb
-                    .Append('\n').Append(' ', pad_id + 4)
-                    .Append($"[dim]{item.Type}, [/]")
-                    .Append(' ', pad_type - item.Type.Length)
-                    .Append($"[dim]{item.Year}, [/]")
-                    .Append(' ', pad_year - item.Year.Length)
-                    .Append(' ', pad_ch   - item.Ch  .Length)
-                    .Append($"[blue]{item.Ch}[/][dim] розд., [/]")
-                    .Append($"[dim]Переклад: [/][{st_color}]{item.St}[/]");
-                return sb.ToString();
-            },
+            CancelResult    = () => cancel,
+            Converter       = GetMangaDetailsCard,
         };
-        
-        // todo keep after selected
 
-        var has_prev = page  > 1;
-        var has_next = total > pages.Sum(x => x.Count);
+        var has_prev = page > 1;
+        var has_next = page < pages_total;
         var middle   = pages_loaded > page;
         var choices_s = new List<MangaDetails>();
         if (has_prev)           choices_s.Add       (go_prev);
@@ -174,10 +160,13 @@ public partial class Handler_MiU : IMangaResourceHandler
         {
             if (picked_next)     choices_s.Reverse();
             selection.AddChoices(choices_s);
+            // ^ show last commited action first
         }
-        _ =                     selection.AddChoices(items);
-        _ =                     selection.AddChoice (nothing);
-        if (has_next)           selection.AddChoice (go_next);
+        _ =           selection.AddChoices(items);
+        _ =           selection.AddChoice (nothing);
+        if (has_next) selection.AddChoice (go_next);
+
+        // handle choice
 
         var      choice =           AnsiConsole.Prompt(selection);
         if      (choice == cancel)  AnsiConsole.MarkupLine("\n[yellow]Операцію скасовано.[/]\n");
@@ -195,9 +184,37 @@ public partial class Handler_MiU : IMangaResourceHandler
             goto REPEAT;
         }
         else
-            await SendLink(items.First(x => choice == x).GetAbsURL());
+        {
+            // todo keep list after selected
+
+            var item = items.First(x => choice == x);
+            await SendLink(item.GetAbsURL());
+        }
 
         return;
+
+        string GetMangaDetailsCard(MangaDetails item)
+        {
+            if (item.Id < 1) return new string(' ', 2 + pad_id) + item.Name;
+
+            var st_color = GetTranslationStateStyle(item.St);
+            var sb = new StringBuilder()
+                .Append(' ', pad_id   - item.Id_Digits)
+                .Append($"{item.Id}. ")
+                .Append($"[white]{item.Name.EscapeMarkup()}[/]");
+            if (item.Lic)   sb.Append(" [mediumpurple](ЛІЦЕНЗОВАНО)[/]");
+            if (item.Adult) sb.Append(" [red1](18+)[/]");
+            sb
+                .Append('\n').Append(' ', pad_id + 4)
+                .Append($"[dim]{item.Type}, [/]")
+                .Append(' ', pad_type - item.Type.Length)
+                .Append($"[dim]{item.Year}, [/]")
+                .Append(' ', pad_year - item.Year.Length)
+                .Append(' ', pad_ch   - item.Ch  .Length)
+                .Append($"[blue]{item.Ch}[/][dim] розд., [/]")
+                .Append($"[dim]переклад: [/][{st_color}]{item.St}[/]");
+            return sb.ToString();
+        }
 
         async Task SendLink(string url)
         {

@@ -142,20 +142,20 @@ public class MangaSearchResponse
 {
     public int                Total { get; set; }
     public int                Pages { get; set; }
-    public List<MangaDetails> Items { get; set; }
+    public List<MangaDetails> Items { get; set; } = [];
 }
 
 public class MangaDetails
 {
-    public int    Id    { get; set; } // 189,
-    public string Name  { get; set; } // "Доктор Стоун",
-    public string Type  { get; set; } // "Манґа",
-    public string St    { get; set; } // "Триває",
-    public string Year  { get; set; } // "2017",
-    public string Ch    { get; set; } // "59 (88)",
-    public string Url   { get; set; } // "/mangas/prigodi/189-dr-stone.html",
-    public bool   Adult { get; set; } // false,
-    public bool   Lic   { get; set; } // false,
+    public int    Id    { get; set; }       // 189,
+    public string Name  { get; set; } = ""; // "Доктор Стоун",
+    public string Type  { get; set; } = ""; // "Манґа",
+    public string St    { get; set; } = ""; // "Триває",
+    public string Year  { get; set; } = ""; // "2017",
+    public string Ch    { get; set; } = ""; // "59 (88)",
+    public string Url   { get; set; } = ""; // "/mangas/prigodi/189-dr-stone.html",
+    public bool   Adult { get; set; }       // false,
+    public bool   Lic   { get; set; }       // false, // NOTE-2026-12-06: isn't returned by the used endpoint.
 
     public int    Id_Digits   => Math.Max(1, (int)Math.Log10(Id) + 1);
 
@@ -165,18 +165,18 @@ public class MangaDetails
 public class MangaChaptersResponse
 {
     public int                  Count    { get; set; }
-    public List<ChapterDetails> Chapters { get; set; }
+    public List<ChapterDetails> Chapters { get; set; } = [];
 }
 
 public class ChapterDetails
 {
-    public int    Id   { get; set; } // 57415
-    public string Tom  { get; set; } // "102"
-    public string Num  { get; set; } // "1034"
-    public string Name { get; set; } // "Санджі проти Квіна"
-    public string Link { get; set; } // "https://manga.in.ua/chapters/57415-van-pis-tom-102-rozdil-1034.html"
-    public string Team { get; set; } // "Dfuz Studio"
-    public bool   Alt  { get; set; } // false
+ // public int    Id   { get; set; }       // 57415
+    public string Tom  { get; set; } = ""; // "102"
+    public string Num  { get; set; } = ""; // "1034"
+    public string Name { get; set; } = ""; // "Санджі проти Квіна"
+    public string Link { get; set; } = ""; // "https://manga.in.ua/chapters/57415-van-pis-tom-102-rozdil-1034.html"
+    public string Team { get; set; } = ""; // "Dfuz Studio"
+ // public bool   Alt  { get; set; }       // false
 
     public string GetAbsURL() => MiU_Client.GetAbsoluteURL(Link);
 }

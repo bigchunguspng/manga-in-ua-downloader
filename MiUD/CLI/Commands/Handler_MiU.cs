@@ -1,9 +1,11 @@
 using System.CommandLine.Invocation;
+using System.Text;
 using System.Text.RegularExpressions;
 using MiUD.CLI.Console;
 using MiUD.CLI.Spectre;
 using MiUD.Download;
 using MiUD.MiU;
+using MiUD.Tools;
 using Spectre.Console;
 using TextCopy;
 
@@ -54,17 +56,20 @@ public partial class Handler_MiU : IMangaResourceHandler
         var result = context.ParseResult;
         var query  = result.GetValueForArgument(Builder_Root.Arg_URL);
 
-        var items = new List<MangaDetails>();
+        var pages = new List<List<MangaDetails>>();
         var total = 0;
         var page = 1;
         var pages_loaded = 0;
+        var pages_total  = 1;
+        var picked_next = false;
 
         REPEAT:
 
-        MangaSearchResponse response = null!;
-
-        if (page > pages_loaded)
+        var load_page = page > pages_loaded;
+        if (load_page)
         {
+            MangaSearchResponse response = null!;
+
             await AnsiConsole.Status().StartAsync("...", async ctx =>
             {
                 ctx.SetStatus("Пошук...", STATUS_COLOR);
@@ -79,73 +84,110 @@ public partial class Handler_MiU : IMangaResourceHandler
                 return;
             }
 
-            items.AddRange(response.Items);
+            if (total == 1)
+            {
+                await SendLink(response.Items[0].Url);
+                return;
+            }
+
+            // items -> replace id with number in list
+
+            var number = page == 1 ? 1 : pages[^1][^1].Id + 1;
+            for (var i = 0; i < response.Items.Count; i++)
+            {
+                var item = response.Items[i];
+                item.Id = number + i;
+                item.Ch = item.Ch.Replace(',', '.');
+                if (item.Type.IsNull_OrWhiteSpace()) item.Type = "--";
+                if (item.Year.IsNull_OrWhiteSpace()) item.Year = "--";
+                if (item.Ch  .IsNull_OrWhiteSpace()) item.Ch   = "--";
+                if (item.St  .IsNull_OrWhiteSpace()) item.St   = "--";
+            }
+
+            pages.Add    (response.Items);
+            pages_total = response.Pages;
         }
 
         if (pages_loaded == 1)
             AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено [blue]{total}[/] результат{Ending_UKR(total)}:");
 
-        for (var i = 0; i < items.Count; i++)
+        var items = pages[page - 1];
+
+        var pad_id   = Math.Max(1, pages.Max(p => p.Max(x => x.Id_Digits)));
+        var pad_type = Math.Max(2, items.Max(x => x.Type.Length));
+        var pad_year = Math.Max(2, items.Max(x => x.Year.Length));
+        var pad_ch   = Math.Max(2, items.Max(x => x.Ch  .Length));
+
+        var page_tip = total > pages.Sum(x => x.Count)
+            ? $"\n[dim]Сторінка {page} з {pages_total}.[/]"
+            : "";
+        var nothing = new MangaDetails { Id =  0, Name = "[dim]НІЧОГО[/]\n" };
+        var cancel  = new MangaDetails { Id = -1 };
+        var go_next = new MangaDetails { Id = -2, Name = "[dim]НАСТУПНА"  + " СТОРІНКА[/]\n" };
+        var go_prev = new MangaDetails { Id = -3, Name = "[dim]ПОПЕРЕДНЯ" + " СТОРІНКА[/]\n" };
+        var selection = new SelectionPrompt<MangaDetails>
         {
-            items[i].Id = i + 1;
+            Title =
+                "\n[yellow]Оберіть те, що вас цікавить:[/]"
+              + "\n[dim]↓↑ - навігація, ENTER - обрати, ESC - вихід.[/]"
+              + page_tip,
+            PageSize = 10,
+            MoreChoicesText = "[dim]Прокрутіть вниз, щоб побачити більше варіантів.[/]",
+            // HighlightStyle = "lime",
+            CancelResult = () => cancel,
+            Converter = item =>
+            {
+                if (item.Id < 1) return new string(' ', 2 + pad_id) + item.Name;
+
+                var st_color = GetTranslationStateStyle(item.St);
+                var sb = new StringBuilder();
+                sb.Append(' ', pad_id - item.Id_Digits).Append($"{item.Id}. ");
+                sb.Append($"[white]{item.Name.EscapeMarkup()}[/]");
+                if (item.Lic)   sb.Append(" [mediumpurple](ЛІЦЕНЗОВАНО)[/]");
+                if (item.Adult) sb.Append(" [red1](18+)[/]");
+                sb.Append('\n').Append(' ', pad_id + 4);
+                sb.Append($"[dim]{               item.Type      }, [/]").Append(' ', pad_type - item.Type.Length);
+                sb.Append($"[dim]{               item.Year      }, [/]").Append(' ', pad_year - item.Year.Length);
+                sb.Append($"[dim]Розд. [/][blue]{item.Ch}[/][dim], [/]").Append(' ', pad_ch   - item.Ch  .Length);
+                sb.Append($"[dim]Переклад: [/][{st_color}]{item.St}[/]");
+                return sb.ToString();
+            },
+        };
+        
+        // todo keep after selected
+
+        var has_prev = page  > 1;
+        var has_next = total > pages.Sum(x => x.Count);
+        var middle   = pages_loaded > page;
+        var choices_s = new List<MangaDetails>();
+        if (has_prev)           choices_s.Add       (go_prev);
+        if (has_next && middle) choices_s.Add       (go_next);
+        if (choices_s.Count > 0)
+        {
+            if (picked_next)     choices_s.Reverse();
+            selection.AddChoices(choices_s);
         }
+        _ =                     selection.AddChoices(items);
+        _ =                     selection.AddChoice (nothing);
+        if (has_next)           selection.AddChoice (go_next);
 
-        // todo total vs count
-        // 1. search query, cache results & total
-        // 2. create list
-        // 3. if user scrolls to page with pending results - request this page
-
-        if (total == 1) await SendLink(items[0].Url);
+        var      choice =           AnsiConsole.Prompt(selection);
+        if      (choice == cancel)  AnsiConsole.MarkupLine("\n[yellow]Операцію скасовано.[/]\n");
+        else if (choice == nothing) AnsiConsole.MarkupLine("\n[yellow]Розумію...[/]\n");
+        else if (choice == go_prev)
+        {
+            picked_next = false;
+            page--;
+            goto REPEAT;
+        }
+        else if (choice == go_next)
+        {
+            picked_next = true;
+            page++;
+            goto REPEAT;
+        }
         else
-        {
-            var nothing = new MangaDetails { Id =  0, Name = "[dim][[нічого]][/]\n" };
-            var cancel  = new MangaDetails { Id = -1 };
-            var go_next = new MangaDetails { Id = -2, Name = "[dim][[наступна"  + " сторінка]][/]\n" };
-            var go_prev = new MangaDetails { Id = -3, Name = "[dim][[попередня" + " сторінка]][/]\n" };
-            var selection = new SelectionPrompt<MangaDetails>
-            {
-                Title =
-                    "[yellow]\nОберіть те, що вас цікавить:[/]\n"
-                  + "[dim]↓↑ - навігація, ENTER - обрати, ESC - вихід.[/]",
-                PageSize = 10,
-                MoreChoicesText = "[dim]Прокрутіть вниз, щоб побачити більше варіантів.[/]",
-                CancelResult = () => cancel,
-                Converter = item =>
-                {
-                    if (item.Id < 1) return item.Name;
-
-                    // TODO - better summary
-                    
-                    return
-                        $"{item.Id} {item.Name.EscapeMarkup()} [blue]({item.Ch.EscapeMarkup()})[/]\n"
-                      + $"    [dim]{item.Year.EscapeMarkup()}[/]";
-                },
-            };
-            var show_prev = page > 1;
-            var show_next = total > items.Count;
-            if (show_prev) selection.AddChoice(go_prev);
-            if (show_next) selection.AddChoice(go_next);
-            _ =            selection.AddChoices(items.Skip(30 * (page - 1)).Take(30));
-            _ =            selection.AddChoice(nothing);
-            if (show_prev) selection.AddChoice(go_prev);
-            if (show_next) selection.AddChoice(go_next);
-
-            var      choice =           AnsiConsole.Prompt(selection);
-            if      (choice == cancel)  AnsiConsole.MarkupLine("\n[dim]Операцію скасовано.[/]\n");
-            else if (choice == nothing) AnsiConsole.MarkupLine("\n[yellow]Розумію...[/]\n");
-            else if (choice == go_prev)
-            {
-                page--;
-                goto REPEAT;
-            }
-            else if (choice == go_next)
-            {
-                page++;
-                goto REPEAT;
-            }
-            else
-                await SendLink(items.First(x => choice == x).GetAbsURL());
-        }
+            await SendLink(items.First(x => choice == x).GetAbsURL());
 
         return;
 

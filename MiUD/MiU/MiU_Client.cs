@@ -149,15 +149,15 @@ public class MangaDetails
 {
     public int    Id    { get; set; } // 189,
     public string Name  { get; set; } // "Доктор Стоун",
-    public string Alt   { get; set; } // "",
     public string Type  { get; set; } // "Манґа",
     public string St    { get; set; } // "Триває",
     public string Year  { get; set; } // "2017",
     public string Ch    { get; set; } // "59 (88)",
-    public string Rate  { get; set; } // "9.7",
     public string Url   { get; set; } // "/mangas/prigodi/189-dr-stone.html",
     public bool   Adult { get; set; } // false,
     public bool   Lic   { get; set; } // false,
+
+    public int    Id_Digits   => Math.Max(1, (int)Math.Log10(Id) + 1);
 
     public string GetAbsURL() => MiU_Client.GetAbsoluteURL(Url);
 }

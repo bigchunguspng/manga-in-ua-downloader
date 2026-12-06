@@ -2,6 +2,7 @@ using MiUD.CLI.Spectre;
 using MiUD.MiU;
 using Spectre.Console;
 using Spectre.Console.Rendering;
+using static System.StringComparison;
 
 namespace MiUD.CLI.Commands;
 
@@ -10,6 +11,11 @@ public partial class Handler_MiU
     #region USER INTERFACE
 
     private const string STATUS_COLOR = "yellow";
+
+    private string GetTranslationStateStyle(string st)
+    {
+        return st.StartsWith("Тр", OrdinalIgnoreCase) ? "blue" : "dim";
+    }
 
     private string GetVolumeBoxPart(float volume, bool first, bool last)
     {
@@ -34,7 +40,7 @@ public partial class Handler_MiU
                 1 => "khaki1",
                 2 => "gold1",
                 3 => "orange3",
-                _ => throw new ArgumentOutOfRangeException()
+                _ => throw new ArgumentOutOfRangeException(),
             };
     }
 

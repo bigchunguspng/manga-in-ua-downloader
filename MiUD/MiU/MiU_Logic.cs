@@ -1,5 +1,6 @@
 ﻿using MiUD.Tools;
 using static System.StringComparison;
+using static System.StringSplitOptions;
 
 namespace MiUD.MiU;
 
@@ -91,10 +92,20 @@ public static class MiU_Logic
              ?? g.First          (x => x.IsMainTranslation));
     }
 
+    private static string[]? _translators;
+
     private static bool TranslatedBy(MangaChapter chapter, string translator)
     {
-        return chapter.Translator
-            .Contains(translator, InvariantCultureIgnoreCase);
+        if (_translators != null || translator.Contains('/'))
+        {
+            _translators ??= translator.Split('/', RemoveEmptyEntries);
+            return _translators.Any(Chapter_Translator_Contains);
+        }
+
+        return Chapter_Translator_Contains       (translator);
+
+        bool   Chapter_Translator_Contains(string text)
+            => chapter.Translator.Contains(text, InvariantCultureIgnoreCase);
     }
 }
 

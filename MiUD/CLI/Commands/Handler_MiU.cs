@@ -82,7 +82,7 @@ public partial class Handler_MiU : IMangaResourceHandler
         ListSelected  = result.GetValueForOption(Builder_Root.Op_ListSelected);
 
         var only_tl   = result.GetValueForOption(Builder_Root.Op_OnlyTranslator);
-        var pref_tl   = result.GetValueForOption(Builder_Root.Op_PreferTranslator);
+        var pref_tl   = result.GetValueForOption(Builder_Root.Op_PrefTranslator);
         Translator         = only_tl ?? pref_tl;
         OnlyThisTranslator = only_tl != null;
 

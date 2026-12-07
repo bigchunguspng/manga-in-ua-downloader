@@ -41,9 +41,11 @@ public class Builder_Help(LocalizationResources localization)
 
     // SECTIONS
 
+    private bool ShowLogo => MaxWidth >= 40;
+
     private HelpSectionDelegate GetSection_EpicLogo() => _ =>
     {
-        if (MaxWidth <  40) return;
+        if (!ShowLogo) return;
 
         AnsiConsole.WriteLine();
         AnsiConsole.MarkupLine("  [blue] ███╗   ███╗ ██╗[/] [yellow]██╗   ██╗[/] ██████╗ ");
@@ -64,7 +66,7 @@ public class Builder_Help(LocalizationResources localization)
     /// Writes a help section describing a command's synopsis.
     private HelpSectionDelegate GetSection_Synopsis() => ctx =>
     {
-        WriteHeading(null, ctx.Command.Description);
+        WriteHeading(ShowLogo ? "" : null, ctx.Command.Description);
     };
 
     /// Writes a help section describing a command's usage.
@@ -189,7 +191,7 @@ public class Builder_Help(LocalizationResources localization)
 
     private static void WriteHeading(string? heading, string? description = null)
     {
-        if (heading    .IsNotNull_NorWhiteSpace())
+        if (heading != null)
         {
             AnsiConsole.MarkupLine(heading);
         }
@@ -218,7 +220,7 @@ public class Builder_Help(LocalizationResources localization)
         AnsiConsole.Write(new Padder(table, Indent));
     }
 
-    private new static TwoColumnHelpRow GetTwoColumnRow(Symbol symbol, HelpContext context)
+    private new TwoColumnHelpRow GetTwoColumnRow(Symbol symbol, HelpContext context)
     {
         ArgumentNullException.ThrowIfNull(symbol);
 
@@ -247,41 +249,42 @@ public class Builder_Help(LocalizationResources localization)
         }
     }
 
-    private static string GetIdentifierSymbolUsageLabel(IdentifierSymbol symbol, HelpContext context)
+    private string GetIdentifierSymbolUsageLabel(IdentifierSymbol symbol, HelpContext context)
     {
+        var tight = MaxWidth <= 64;
+
         var aliases = symbol is Option
             ? symbol.Aliases
-                .Where(a => symbol is not Option || a.StartsWith('-'))
-                .Select(PrefixAndAlias)
-                .OrderBy(a => a.Prefix, StringComparer.OrdinalIgnoreCase)
-                .ThenBy (a => a.Alias,  StringComparer.OrdinalIgnoreCase)
-                .Select (a => $"{a.Prefix}{a.Alias}".PadRight(3))
-            : symbol.Aliases; // I hope it'll work when I add search comma...
+                .Where  (a => symbol is not Option || a.StartsWith('-'))
+                .OrderBy(a => a.Length)
+                .ThenBy (a => a, StringComparer.OrdinalIgnoreCase)
+                .Select (a => a.PadRight(3))
+                .ToList()
+            : symbol.Aliases.ToList(); // I hope it'll work when I add search comma...
 
-        var column1 = string.Join("  ", aliases);
+        for (var i = 1; i < aliases.Count; i++)
+        {
+            aliases[i] = $"[dim]{aliases[i]}[/]";
+        }
 
         var argument = symbol.Argument();
         if (argument is { IsHidden: false })
         {
-            var argumentLabel = GetArgumentUsageLabel(argument, optional: true);
-            if (argumentLabel.IsNotNull_NorWhiteSpace())
+            var argument_label = GetArgumentUsageLabel(argument, optional: true);
+            if (argument_label.IsNotNull_NorWhiteSpace())
             {
-                column1 += $" {argumentLabel}";
+                aliases[tight ? 0 : ^1] += $" {argument_label}";
             }
         }
 
-        if (symbol is Option { IsRequired: true })
+        var column1 = string.Join(tight ? "\n" : "  ", aliases);
+
+        if (symbol is Option { IsRequired: true }) // not in use currently
         {
             column1 += $" {context.HelpBuilder.LocalizationResources.HelpOptionsRequiredLabel()}";
         }
 
         return column1;
-
-        (string Prefix, string Alias) PrefixAndAlias(string a)
-        {
-            var index = a.LastIndexOf('-') + 1;
-            return (a.Remove(index), a.Substring(index));
-        }
     }
 
     private static string GetArgumentUsageLabel(Argument argument, bool optional = false)

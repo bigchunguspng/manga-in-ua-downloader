@@ -7,6 +7,8 @@ namespace MiUD.CLI.Console;
 public static class Builder_Root
 {
     private const string
+        _c       = "chapter",
+        _v       = "volume",
         _chapter = "розділ",
         _volume  = "том",
         _nick    = "нік",
@@ -17,13 +19,13 @@ public static class Builder_Root
     private static readonly Command          Cmd_Root = new("MiUD");
     public  static readonly Argument<string> Arg_URL  = new("URL");
 
-    public static readonly Option<float>  Op_Chapter          = new(["-c",       "--chapter"], () => float.MinValue);
-    public static readonly Option<float>  Op_ChapterFrom      = new(["-fc", "--from-chapter"], () => float.MinValue);
-    public static readonly Option<float>  Op_ChapterTo        = new(["-tc",   "--to-chapter"], () => float.MaxValue);
+    public static readonly Option<float>  Op_Chapter          = new(["-c",       $"--{_c}"], () => float.MinValue);
+    public static readonly Option<float>  Op_ChapterFrom      = new(["-fc", $"--from-{_c}"], () => float.MinValue);
+    public static readonly Option<float>  Op_ChapterTo        = new(["-tc",   $"--to-{_c}"], () => float.MaxValue);
 
-    public static readonly Option<float>  Op_Volume           = new(["-v",       "--volume"],  () => float.MinValue);
-    public static readonly Option<float>  Op_VolumeFrom       = new(["-fv", "--from-volume"],  () => float.MinValue);
-    public static readonly Option<float>  Op_VolumeTo         = new(["-tv",   "--to-volume"],  () => float.MaxValue);
+    public static readonly Option<float>  Op_Volume           = new(["-v",       $"--{_v}"], () => float.MinValue);
+    public static readonly Option<float>  Op_VolumeFrom       = new(["-fv", $"--from-{_v}"], () => float.MinValue);
+    public static readonly Option<float>  Op_VolumeTo         = new(["-tv",   $"--to-{_v}"], () => float.MaxValue);
 
     public static readonly Option<string> Op_Title            = new(["-t",  "--title"]);
     public static readonly Option<bool>   Op_Directory        = new(["-d",  "--directory"]);
@@ -33,7 +35,7 @@ public static class Builder_Root
     public static readonly Option<int>    Op_Wait             = new(["-w",  "--wait"], () => 0);
 
     public static readonly Option<string> Op_OnlyTranslator   = new(["-o",  "--only-translator"]);
-    public static readonly Option<string> Op_PreferTranslator = new(["-p",  "--prefer-translator"]);
+    public static readonly Option<string> Op_PrefTranslator = new(["-p",    "--pref-translator"]);
 
     public static readonly Option<bool>   Op_ListChapters     = new(["-lc", "--list-chapters"]);
     public static readonly Option<bool>   Op_ListSelected     = new(["-ls", "--list-selected"]);
@@ -61,8 +63,8 @@ public static class Builder_Root
         AddOption(Op_Cbz,  "Зберігає манґу у форматі \".cbz\".");
         AddOption(Op_Wait, "Додає затримку перед завантаженням кожного розділу.\n");
 
-        AddOption(Op_OnlyTranslator,       "Обирає лише розділи з певним перекладом.");
-        AddOption(Op_PreferTranslator, "Надає перевагу розділам з певним перекладом.\n");
+        AddOption(Op_OnlyTranslator,     "Обирає лише розділи з певним перекладом.");
+        AddOption(Op_PrefTranslator, "Надає перевагу розділам з певним перекладом.\n");
 
         AddOption(Op_ListChapters, "Перелічує всі розділи, що є на сайті. "     + "[dim](без завантаження)[/]");
         AddOption(Op_ListSelected, "Перелічує всі розділи, що відповідають запиту. [dim](без завантаження)[/]\n");
@@ -70,17 +72,17 @@ public static class Builder_Root
         AddOption(Op_Search,   "Здійснює пошук манґи. [dim](URL не потрібен)[/]");
         AddOption(Op_PrintUrl, "Виводить посилання на знайдену манґу в термінал.\n");
 
-        Op_Chapter         .ArgumentHelpName = _chapter;
-        Op_ChapterFrom     .ArgumentHelpName = _chapter;
-        Op_ChapterTo       .ArgumentHelpName = _chapter;
-        Op_Volume          .ArgumentHelpName = _volume;
-        Op_VolumeFrom      .ArgumentHelpName = _volume;
-        Op_VolumeTo        .ArgumentHelpName = _volume;
-        Op_Title           .ArgumentHelpName = _name;
-        Op_Wait            .ArgumentHelpName = _seconds;
-        Op_OnlyTranslator  .ArgumentHelpName = _nick;
-        Op_PreferTranslator.ArgumentHelpName = _nick;
-        Op_Search          .ArgumentHelpName = _query;
+        Op_Chapter        .ArgumentHelpName = _chapter;
+        Op_ChapterFrom    .ArgumentHelpName = _chapter;
+        Op_ChapterTo      .ArgumentHelpName = _chapter;
+        Op_Volume         .ArgumentHelpName = _volume;
+        Op_VolumeFrom     .ArgumentHelpName = _volume;
+        Op_VolumeTo       .ArgumentHelpName = _volume;
+        Op_Title          .ArgumentHelpName = _name;
+        Op_Wait           .ArgumentHelpName = _seconds;
+        Op_OnlyTranslator .ArgumentHelpName = _nick;
+        Op_PrefTranslator .ArgumentHelpName = _nick;
+        Op_Search         .ArgumentHelpName = _query;
 
         var hb = Builder_Help.Instance;
         hb.HideDefaultValue(Op_Chapter);

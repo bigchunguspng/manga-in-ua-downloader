@@ -2,15 +2,13 @@ using System.CommandLine;
 using System.CommandLine.Help;
 using MiUD.Tools;
 using Spectre.Console;
-using Spectre.Console.Rendering;
 
 namespace MiUD.CLI.Console;
 
 public class Builder_Help(LocalizationResources localization)
     :    HelpBuilder     (localization, ConsoleHelpers.GetTerminalWidth())
 {
-    private const string Indent = "  ";
-
+    private static readonly Padding      Indent   = new(2, 0, 0, 0);
     public  static readonly Builder_Help Instance = new(Localization.Instance);
 
     public void HideDefaultValue(Option option)
@@ -34,20 +32,19 @@ public class Builder_Help(LocalizationResources localization)
     /// Gets the default sections to be written for command line help.
     private IEnumerable<HelpSectionDelegate> GetLayout()
     {
-        if (ShouldDrawLogo)
-            yield return GetSection_EpicLogo();
-        yield     return GetSection_Synopsis();
-        yield     return GetSection_CommandUsage();
-        yield     return GetSection_CommandArguments();
-        yield     return GetSection_Options();
+        yield return GetSection_EpicLogo();
+        yield return GetSection_Synopsis();
+        yield return GetSection_CommandUsage();
+        yield return GetSection_CommandArguments();
+        yield return GetSection_Options();
     }
-
-    private bool ShouldDrawLogo => MaxWidth >= 40;
 
     // SECTIONS
 
     private HelpSectionDelegate GetSection_EpicLogo() => _ =>
     {
+        if (MaxWidth <  40) return;
+
         AnsiConsole.WriteLine();
         AnsiConsole.MarkupLine("  [blue] ███╗   ███╗ ██╗[/] [yellow]██╗   ██╗[/] ██████╗ ");
         AnsiConsole.MarkupLine("  [blue] ████╗ ████║ ╚═╝[/] [yellow]██║   ██║[/] ██╔══██╗");
@@ -55,23 +52,19 @@ public class Builder_Help(LocalizationResources localization)
         AnsiConsole.MarkupLine("  [blue] ██║╚██╔╝██║ ██║[/] [yellow]██║   ██║[/] ██║  ██║");
         AnsiConsole.MarkupLine("  [blue] ██║ ╚═╝ ██║ ██║[/] [yellow]╚██████╔╝[/] ██████╔╝");
         AnsiConsole.Markup    ("  [blue] ╚═╝     ╚═╝ ╚═╝[/] [yellow] ╚═════╝ [/] ╚═════╝ ");
+
         if (MaxWidth >= 48)
         {
             var version = Middlewares.AssemblyVersion.Value.Split('+')[0];
             if (version.IsNotNull_NorWhiteSpace())
-                AnsiConsole.MarkupLine($"v{version}");
-        }
-        else
-        {
-            AnsiConsole.WriteLine();
+                AnsiConsole.Markup($"v{version}");
         }
     };
 
     /// Writes a help section describing a command's synopsis.
     private HelpSectionDelegate GetSection_Synopsis() => ctx =>
     {
-        var indent = ShouldDrawLogo ? null : Indent;
-        WriteHeading(indent, ctx.Command.Description);
+        WriteHeading(null, ctx.Command.Description);
     };
 
     /// Writes a help section describing a command's usage.
@@ -194,7 +187,7 @@ public class Builder_Help(LocalizationResources localization)
 
     // SUPPORTING
 
-    private void WriteHeading(string? heading, string? description = null)
+    private static void WriteHeading(string? heading, string? description = null)
     {
         if (heading    .IsNotNull_NorWhiteSpace())
         {
@@ -203,65 +196,26 @@ public class Builder_Help(LocalizationResources localization)
 
         if (description.IsNotNull_NorWhiteSpace())
         {
-            foreach (var part in WrapText(description, MaxWidth - Indent.Length))
-            {
-                AnsiConsole.Write(Indent);
-                AnsiConsole.MarkupLine(part);
-            }
+            AnsiConsole.Write(new Padder(new Markup(description), Indent));
         }
     }
 
-    private void WriteColumns(IReadOnlyList<TwoColumnHelpRow> items)
+    private static void WriteColumns(IReadOnlyList<TwoColumnHelpRow> items)
     {
         if (items.Count == 0) return;
 
-        var windowWidth = MaxWidth;
-
-        var column1Width = items.Select(x => x. FirstColumnText.RemoveMarkup().Length).Max();
-        var column2Width = items.Select(x => x.SecondColumnText.RemoveMarkup().Length).Max();
-
-        if (column1Width + column2Width + Indent.Length + Indent.Length > windowWidth)
-        {
-            var column1MaxWidth = windowWidth / 2 - Indent.Length;
-            if (column1Width > column1MaxWidth)
-            {
-                column1Width = items
-                    .SelectMany(x => WrapText(x.FirstColumnText, column1MaxWidth).Select(s => s.RemoveMarkup().Length))
-                    .Max();
-            }
-            column2Width = windowWidth - column1Width - Indent.Length - Indent.Length;
-        }
+        var table = new Table()
+            .Border(TableBorder.None)
+            .HideHeaders()
+            .AddColumn(new TableColumn(string.Empty))
+            .AddColumn(new TableColumn(string.Empty));
 
         foreach (var row in items)
         {
-            var column1Parts = WrapText(row.FirstColumnText,  column1Width);
-            var column2Parts = WrapText(row.SecondColumnText, column2Width);
-
-            foreach (var (first, second) in ZipWithEmpty(column1Parts, column2Parts))
-            {
-                AnsiConsole.Markup($"{Indent}{first}");
-                if (second.IsNotNull_NorWhiteSpace())
-                {
-                    var padSize = column1Width - first.RemoveMarkup().Length;
-                    var padding = padSize > 0 ? new string(' ', padSize) : "";
-
-                    AnsiConsole.Markup($"{padding}{Indent}{second}");
-                }
-
-                AnsiConsole.WriteLine();
-            }
+            table.AddRow(new Markup(row.FirstColumnText), new Markup(row.SecondColumnText));
         }
 
-        static IEnumerable<(string, string)> ZipWithEmpty(IEnumerable<string> first, IEnumerable<string> second)
-        {
-            using var enum1 =  first.GetEnumerator();
-            using var enum2 = second.GetEnumerator();
-            bool    hasFirst, hasSecond;
-            while ((hasFirst = enum1.MoveNext()) | (hasSecond = enum2.MoveNext()))
-            {
-                yield return (hasFirst ? enum1.Current : "", hasSecond ? enum2.Current : "");
-            }
-        }
+        AnsiConsole.Write(new Padder(table, Indent));
     }
 
     private new static TwoColumnHelpRow GetTwoColumnRow(Symbol symbol, HelpContext context)
@@ -347,85 +301,6 @@ public class Builder_Help(LocalizationResources localization)
         return false;
         // return (bool)(x.GetType().GetProperty("IsGlobal")?.GetValue(x) ?? false) && !x.IsHidden;
         // none of options are global in this app.
-    }
-
-    private static (string Raw, Style[] Styles) ParseMarkup(string markup)
-    {
-        var segments = new Markup(markup).GetSegments(AnsiConsole.Console).ToList();
-        var raw = string.Concat(segments.Select(x => x.Text));
-        var styles = new Style[raw.Length];
-        var position = 0;
-        foreach (var segment in segments)
-        {
-            for (var k = 0; k < segment.Text.Length && position < styles.Length; k++)
-            {
-                styles[position++] = segment.Style;
-            }
-        }
-        for (; position < styles.Length; position++) styles[position] = Style.Plain;
-        return (raw, styles);
-    }
-
-    private static IEnumerable<string> WrapText(string text, int maxWidth)
-    {
-        if (text.IsNull_OrWhiteSpace()) yield break;
-
-        // First handle existing new lines
-        var lines = text.Split(["\r\n", "\n"], StringSplitOptions.None);
-
-        foreach (var line in lines)
-        {
-            var (raw, styles) = ParseMarkup(line);
-            if (raw.Length <= maxWidth) yield return line;
-            else
-            {
-                // Long item, wrap it based on the width (greedy, by words)
-                for (var i = SkipWhiteSpace(raw, 0); i < raw.Length;)
-                {
-                    if (raw.Length - i <= maxWidth)
-                    {
-                        yield return RenderMarkup(i, raw.Length - i);
-                        break;
-                    }
-
-                    // a space at index i + maxWidth still fits the line (its text ends at maxWidth)
-                    var breakAt = -1;
-                    for (var k = i + 1; k <= i + maxWidth && k < raw.Length; k++)
-                    {
-                        if (char.IsWhiteSpace(raw[k])) breakAt = k;
-                    }
-
-                    var length = breakAt == -1 ? maxWidth : breakAt - i;
-                    yield return RenderMarkup(i, length);
-
-                    i = SkipWhiteSpace(raw, breakAt == -1 ? i + length : breakAt);
-                }
-
-                static int SkipWhiteSpace(string text, int index)
-                {
-                    while (index < text.Length && char.IsWhiteSpace(text[index])) index++;
-                    return index;
-                }
-
-                string RenderMarkup(int start, int length) // builds markup for raw[start..start+length)
-                {
-                    var markup = new List<string>();
-                    var from = start;
-                    var stop = start + length;
-                    while (from < stop)
-                    {
-                        var style = styles[from];
-                        var to = from + 1;
-                        while (to < stop && Equals(styles[to], style)) to++;
-
-                        var content = raw.Substring(from, to - from).EscapeMarkup();
-                        markup.Add(style.Equals(Style.Plain) ? content : $"[{style.ToMarkup()}]{content}[/]");
-                        from = to;
-                    }
-                    return string.Concat(markup);
-                }
-            }
-        }
     }
 }
 

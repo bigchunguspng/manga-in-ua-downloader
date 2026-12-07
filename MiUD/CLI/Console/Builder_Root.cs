@@ -12,7 +12,7 @@ public static class Builder_Root
         _nick    = "нік",
         _name    = "назва",
         _seconds = "секунд",
-        _query   = "пошуковий запит";
+        _query   = "запит";
 
     private static readonly Command          Cmd_Root = new("MiUD");
     public  static readonly Argument<string> Arg_URL  = new("URL");

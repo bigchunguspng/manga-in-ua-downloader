@@ -15,6 +15,7 @@ public class MiU_Client
 
     private static readonly Regex
         _r_chapter_page = new(@"<figure\s+class=""rp""\s+data-page="".+?"">\s*<img\s+src=""(.+?)"""),
+        _r_type__m_page = new(@"<li\s+class=""mt-tag\s+mt-tag--type"">\s*(.+?)\s*</li>"),
         _r_title_m_page = new(@"<h1\s+class=""mt-title"">\s*(.+?)\s*</h1>"),
         _r_title_c_page = new(@"<b\s+class=""rd-back__title"">\s*(.+?)\s*</b>"),
         _r_other_c_page = new(@"<span\s+class=""rd-back__ch"">\s*[Рр]озділ\s+(.+?),\s+[Тт]ом\s+(.+?)(?:\s+[—-]\s+(.+?))?\s*</span>"),
@@ -82,6 +83,18 @@ public class MiU_Client
             .ReadContent();
         var    data = JsonSerializer.Deserialize(json, Json.Default.MangaChaptersResponse);
         return data ?? throw new Exception("Failed to parse API response.");
+    }
+
+    public async Task<string?>
+        GetMangaType
+        (string manga_url)
+    {
+        var html = await GetHTML_Cached(manga_url);
+
+        var    match = _r_type__m_page.Match(html);
+        return match.Success
+            ?  match.Groups[1].Value
+            : null;
     }
 
     public async Task<string?>

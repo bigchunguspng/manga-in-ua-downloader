@@ -125,11 +125,12 @@ public partial class Handler_MiU
         return e is null ? " невідома\n" : $"\n{e.ReadableText()}";
     }
 
-    private static string N_CHAPTERS_OF_THIS_MANGA(int count, string? title)
+    private static string N_CHAPTERS_OF_THIS_MANGA(int count, string? title, string? type)
     {
         return title is null
             ? $"[blue]{count} розділ{Ending_UKR(count)}[/]:"
-            : $"[blue]{count} розділ{Ending_UKR(count)}[/] манґи [yellow]\"{title.EscapeMarkup()}\"[/]:";
+            : $"[blue]{count} розділ{Ending_UKR(count)}[/] "
+            + $"{Type_Possessive(type)} [yellow]\"{title.EscapeMarkup()}\"[/]:";
     }
 
     private string DOWNLOAD_START(string path)
@@ -149,6 +150,20 @@ public partial class Handler_MiU
 
         return "ів";
     }
+
+    private static string Type_Possessive
+        (string? type) => type?.ToLower() switch
+    {
+        "манґа"      => "манґи",
+        "манхва"     => "манхви",
+        "маньхва"    => "маньхви",
+        "вебманхва"  => "вебманхви",
+        "вебманьхва" => "вебманьхви",
+        "ваншот"     => "ваншоту",
+        "доджінші"   => "доджінші",
+        "мальопис"   => "мальопису",
+        _            => "манґи",
+    };
 
     #endregion
 

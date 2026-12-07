@@ -15,6 +15,14 @@ public static class Extensions
     public static string? MakeNull_IfWhiteSpace
         (this string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
 
+    public static string CenterEllipsis
+        (this string text, int length)
+    {
+        var extra =  text.Length - length + 1;
+        var i     = (text.Length - extra) / 2;
+        return string.Concat(text.AsSpan(0, i), "…", text.AsSpan(i + extra));
+    }
+
     // PARSING
 
     public static float ParseF32

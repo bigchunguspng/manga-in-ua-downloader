@@ -43,9 +43,11 @@ public partial class Handler_MiU
         var pages_total  = 1;
         var picked_next  = false;
         int pad_num  = 1,
+            pad_id   = 1,
             pad_type = 2,
             pad_year = 2,
-            pad_ch   = 2;
+            pad_ch   = 2,
+            pad_st   = 2;
 
         var nothing = new MangaDetails { Num =  0, Name = "[dim]НІЧОГО[/]\n" };
         var cancel  = new MangaDetails { Num = -1 };
@@ -87,7 +89,6 @@ public partial class Handler_MiU
                 var item = response.Items[i];
                 item.Num = page_start_number + i;
                 item.Ch  = item.Ch.Replace(',', '.');
-                item.St  = item.St.ToLower();
                 if (item.Type.IsNull_OrWhiteSpace()) item.Type = "--";
                 if (item.Year.IsNull_OrWhiteSpace()) item.Year = "--";
                 if (item.Ch  .IsNull_OrWhiteSpace()) item.Ch   = "--";
@@ -103,10 +104,12 @@ public partial class Handler_MiU
 
         var items = pages[page - 1];
 
-        pad_num  = Math.Max(pad_num , items.Max(x => x.Num_Digits ));
+        pad_num  = Math.Max(pad_num , items.Max(x => x. Num_Digits));
+        pad_id   = Math.Max(pad_id,   items.Max(x => x.  Id_Digits));
         pad_type = Math.Max(pad_type, items.Max(x => x.Type.Length));
         pad_year = Math.Max(pad_year, items.Max(x => x.Year.Length));
         pad_ch   = Math.Max(pad_ch  , items.Max(x => x.Ch  .Length));
+        pad_st   = Math.Max(pad_st  , items.Max(x => x.St  .Length));
 
         // handle 1 item response
 
@@ -183,25 +186,45 @@ public partial class Handler_MiU
 
         string GetMangaDetailsCard(MangaDetails item)
         {
-            if (item.Num < 1) return new string(' ', 2 + pad_num) + item.Name;
+            var width = ConsoleHelpers.GetTerminalWidth();
+            var wrap = width <= 26 + pad_num + pad_type + pad_year + pad_ch + pad_st;
+
+            if (item.Num < 1) return new string(' ', 2 + pad_num) + item.Name + (wrap ? "\n" : null);
+
+            var name_len_max = width - 7 - pad_num - pad_id - (item.Adult ? 6 : 0);
+            //                         ^ 1 extra char for weird symbols
+            var show_name = item.Name.Length > name_len_max
+                ? item.Name.CenterEllipsis(name_len_max)
+                : item.Name;
 
             var st_color = GetTranslationStateStyle(item.St);
             var sb = new StringBuilder()
                 .Append(' ', pad_num  - item.Num_Digits)
                 .Append($"{item.Num}. ")
-                .Append($"[white]{item.Name.EscapeMarkup()}[/]");
+                .Append($"[white]{show_name.EscapeMarkup()}[/]");
             if (item.Lic    ) sb.Append( " [mediumpurple](ЛІЦЕНЗОВАНО)[/]");
             if (item.Adult  ) sb.Append( " [red1](18+)[/]");
             if (item.Num > 0) sb.Append($" [dim]#{item.Id}[/]");
             sb
                 .Append('\n').Append(' ', pad_num + 4)
                 .Append($"[dim]{item.Type}, [/]")
-                .Append(' ', pad_type - item.Type.Length)
-                .Append($"[dim]{item.Year}, [/]")
-                .Append(' ', pad_year - item.Year.Length)
-                .Append(' ', pad_ch   - item.Ch  .Length)
-                .Append($"[blue]{item.Ch}[/][dim] розд., [/]")
-                .Append($"[dim]переклад: [/][{st_color}]{item.St}[/]");
+                .Append(' ', pad_type - item.Type.Length);
+            if (wrap)
+                sb
+                    .Append($"[dim]{item.Year}[/]")
+                    .Append('\n').Append(' ', pad_num + 4)
+                    .Append($"[dim]Переклад: [/][{st_color}]{item.St}, [/]")
+                    .Append(' ', pad_st   - item.St  .Length)
+                    .Append(' ', pad_ch   - item.Ch  .Length)
+                    .Append($"[blue]{item.Ch}[/][dim] розд.[/]")
+                    ;
+            else
+                sb  .Append($"[dim]{item.Year}, [/]")
+                    .Append(' ', pad_year - item.Year.Length)
+                    .Append(' ', pad_ch   - item.Ch  .Length)
+                    .Append($"[blue]{item.Ch}[/][dim] розд., [/]")
+                    .Append($"[dim]переклад: [/][{st_color}]{item.St.ToLower()}[/]");
+
             return sb.ToString();
         }
 

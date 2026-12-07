@@ -20,7 +20,7 @@ public class Builder_Help(LocalizationResources localization)
 
     public override void Write(HelpContext context)
     {
-        if (context is null) throw new ArgumentNullException(nameof(context));
+        ArgumentNullException.ThrowIfNull(context);
 
         if (context.Command.IsHidden) return;
 
@@ -34,17 +34,19 @@ public class Builder_Help(LocalizationResources localization)
     /// Gets the default sections to be written for command line help.
     private IEnumerable<HelpSectionDelegate> GetLayout()
     {
-        if (DrawLogo())
-            yield return EpicLogoSection();
-        yield return SynopsisSection();
-        yield return CommandUsageSection();
-        yield return CommandArgumentsSection();
-        yield return OptionsSection();
+        if (ShouldDrawLogo)
+            yield return GetSection_EpicLogo();
+        yield     return GetSection_Synopsis();
+        yield     return GetSection_CommandUsage();
+        yield     return GetSection_CommandArguments();
+        yield     return GetSection_Options();
     }
 
-    private bool DrawLogo() => MaxWidth >= 40;
+    private bool ShouldDrawLogo => MaxWidth >= 40;
 
-    private HelpSectionDelegate EpicLogoSection() => _ =>
+    // SECTIONS
+
+    private HelpSectionDelegate GetSection_EpicLogo() => _ =>
     {
         AnsiConsole.WriteLine();
         AnsiConsole.MarkupLine("  [blue] ███╗   ███╗ ██╗[/] [yellow]██╗   ██╗[/] ██████╗ ");
@@ -66,14 +68,14 @@ public class Builder_Help(LocalizationResources localization)
     };
 
     /// Writes a help section describing a command's synopsis.
-    private HelpSectionDelegate SynopsisSection() => ctx =>
+    private HelpSectionDelegate GetSection_Synopsis() => ctx =>
     {
-        var indent = DrawLogo() ? null : Indent;
+        var indent = ShouldDrawLogo ? null : Indent;
         WriteHeading(indent, ctx.Command.Description);
     };
 
     /// Writes a help section describing a command's usage.
-    private HelpSectionDelegate CommandUsageSection() => ctx =>
+    private HelpSectionDelegate GetSection_CommandUsage() => ctx =>
     {
         var usage = string.Join(" ", GetUsageParts(ctx.Command).Where(x => x.IsNotNull_NorWhiteSpace()));
 
@@ -90,24 +92,19 @@ public class Builder_Help(LocalizationResources localization)
             foreach (var parentCommand in parentCommands)
             {
                 if (displayOptionTitle == false)
-                {
                     displayOptionTitle = parentCommand.Options.Any(IsGlobalAndNotHidden);
-                }
 
                 yield return parentCommand.Name;
-
                 yield return FormatArgumentUsage(parentCommand.Arguments);
             }
 
             var hasCommandWithHelp = command.Subcommands.Any(x => !x.IsHidden);
-
             if (hasCommandWithHelp)
             {
                 yield return LocalizationResources.HelpUsageCommand();
             }
 
-            displayOptionTitle = displayOptionTitle || command.Options.Any(x => !x.IsHidden);
-
+            _ = displayOptionTitle = displayOptionTitle || command.Options.Any(x => !x.IsHidden);
             if (displayOptionTitle)
             {
                 yield return LocalizationResources.HelpUsageOptions();
@@ -120,11 +117,10 @@ public class Builder_Help(LocalizationResources localization)
         }
     };
 
-    ///  Writes a help section describing a command's arguments.
-    private HelpSectionDelegate CommandArgumentsSection() => ctx =>
+    /// Writes a help section describing a command's arguments.
+    private HelpSectionDelegate GetSection_CommandArguments() => ctx =>
     {
         var commandArguments = GetCommandArgumentRows(ctx.Command, ctx).ToArray();
-
         if (commandArguments.Length <= 0) return;
 
         WriteHeading(ctx.HelpBuilder.LocalizationResources.HelpArgumentsTitle());
@@ -138,13 +134,12 @@ public class Builder_Help(LocalizationResources localization)
             .Distinct();
     };
 
-
-    ///  Writes a help section describing a command's options.
-    private HelpSectionDelegate OptionsSection() => ctx =>
+    /// Writes a help section describing a command's options.
+    private HelpSectionDelegate GetSection_Options() => ctx =>
     {
         // by making this logic more complex, we were able to get some nice perf wins elsewhere
-        List<TwoColumnHelpRow> options = new();
-        HashSet<Option> uniqueOptions = new();
+        List<TwoColumnHelpRow> options = [];
+        HashSet<Option>  uniqueOptions = [];
         foreach (var option in ctx.Command.Options)
         {
             if (!option.IsHidden && uniqueOptions.Add(option))
@@ -153,11 +148,11 @@ public class Builder_Help(LocalizationResources localization)
             }
         }
 
-        var current = ctx.Command;
+        var    current = ctx.Command;
         while (current is not null)
         {
             Command? parentCommand = null;
-            var parent = new ParentNode(current.Parents.FirstOrDefault());
+            var    parent = new ParentNode(current.Parents.FirstOrDefault());
             while (parent is not null)
             {
                 if ((parentCommand = parent.Symbol as Command) is not null)
@@ -187,17 +182,17 @@ public class Builder_Help(LocalizationResources localization)
         AnsiConsole.WriteLine();
     };
 
-    ///  Writes a help section describing a command's subcommands.
-    /*private HelpSectionDelegate SubcommandsSection() => ctx =>
+    /// Writes a help section describing a command's subcommands.
+    /*private HelpSectionDelegate GetSection_Subcommands() => ctx =>
     {
         var subcommands = ctx.Command.Subcommands.Where(x => !x.IsHidden).Select(x => GetTwoColumnRow(x, ctx)).ToArray();
-
         if (subcommands.Length <= 0) return;
 
         WriteHeading(LocalizationResources.HelpCommandsTitle());
         WriteColumns(subcommands);
     };*/
 
+    // SUPPORTING
 
     private void WriteHeading(string? heading, string? description = null)
     {
@@ -230,7 +225,9 @@ public class Builder_Help(LocalizationResources localization)
             var column1MaxWidth = windowWidth / 2 - Indent.Length;
             if (column1Width > column1MaxWidth)
             {
-                column1Width = items.SelectMany(x => WrapText(x.FirstColumnText, column1MaxWidth).Select(s => s.RemoveMarkup().Length)).Max();
+                column1Width = items
+                    .SelectMany(x => WrapText(x.FirstColumnText, column1MaxWidth).Select(s => s.RemoveMarkup().Length))
+                    .Max();
             }
             column2Width = windowWidth - column1Width - Indent.Length - Indent.Length;
         }
@@ -259,7 +256,7 @@ public class Builder_Help(LocalizationResources localization)
         {
             using var enum1 =  first.GetEnumerator();
             using var enum2 = second.GetEnumerator();
-            bool hasFirst, hasSecond;
+            bool    hasFirst, hasSecond;
             while ((hasFirst = enum1.MoveNext()) | (hasSecond = enum2.MoveNext()))
             {
                 yield return (hasFirst ? enum1.Current : "", hasSecond ? enum2.Current : "");
@@ -267,21 +264,17 @@ public class Builder_Help(LocalizationResources localization)
         }
     }
 
-    private new TwoColumnHelpRow GetTwoColumnRow(Symbol symbol, HelpContext context)
+    private new static TwoColumnHelpRow GetTwoColumnRow(Symbol symbol, HelpContext context)
     {
-        if (symbol is null) throw new ArgumentNullException(nameof(symbol));
+        ArgumentNullException.ThrowIfNull(symbol);
 
         if (symbol is IdentifierSymbol option) // or command
-        {
             return GetOptionRow();
-        }
-        if (symbol is Argument argument)
-        {
-            return GetArgumentRow();
-        }
-        else
-            throw new NotSupportedException($"Symbol type {symbol.GetType()} is not supported.");
 
+        if (symbol is Argument argument)
+            return GetArgumentRow();
+
+        throw new NotSupportedException($"Symbol type {symbol.GetType()} is not supported.");
 
         TwoColumnHelpRow GetOptionRow()
         {
@@ -300,7 +293,6 @@ public class Builder_Help(LocalizationResources localization)
         }
     }
 
-
     private static string GetIdentifierSymbolUsageLabel(IdentifierSymbol symbol, HelpContext context)
     {
         var aliases = symbol is Option
@@ -308,9 +300,9 @@ public class Builder_Help(LocalizationResources localization)
                 .Where(a => symbol is not Option || a.StartsWith('-'))
                 .Select(PrefixAndAlias)
                 .OrderBy(a => a.Prefix, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(a => a.Alias, StringComparer.OrdinalIgnoreCase)
-                .Select(a => $"{a.Prefix}{a.Alias}".PadRight(3))
-            : symbol.Aliases; // i hope it'll work when i add search co...
+                .ThenBy (a => a.Alias,  StringComparer.OrdinalIgnoreCase)
+                .Select (a => $"{a.Prefix}{a.Alias}".PadRight(3))
+            : symbol.Aliases; // I hope it'll work when I add search comma...
 
         var column1 = string.Join("  ", aliases);
 
@@ -331,7 +323,6 @@ public class Builder_Help(LocalizationResources localization)
 
         return column1;
 
-
         (string Prefix, string Alias) PrefixAndAlias(string a)
         {
             var index = a.LastIndexOf('-') + 1;
@@ -346,22 +337,24 @@ public class Builder_Help(LocalizationResources localization)
         return $"[orange3][[{(empty ? argument.Name : argument.HelpName)}]][/]";
     }
 
-    private string FormatArgumentUsage(IReadOnlyList<Argument> arguments)
+    private static string FormatArgumentUsage(IReadOnlyList<Argument> arguments)
     {
         return $"[orange3][[{string.Join("]] [[", arguments.Select(a => a.Name))}]][/]";
     }
 
-    private bool IsGlobalAndNotHidden(Option x)
+    private static bool IsGlobalAndNotHidden(Option x)
     {
-        return (bool)(x.GetType().GetProperty("IsGlobal")?.GetValue(x) ?? false) && !x.IsHidden;
+        return false;
+        // return (bool)(x.GetType().GetProperty("IsGlobal")?.GetValue(x) ?? false) && !x.IsHidden;
+        // none of options are global in this app.
     }
 
     private static IEnumerable<string> WrapText(string text, int maxWidth)
     {
         if (text.IsNull_OrWhiteSpace()) yield break;
 
-        //First handle existing new lines
-        var parts = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+        // First handle existing new lines
+        var parts = text.Split(["\r\n", "\n"], StringSplitOptions.None);
 
         foreach (var part in parts)
         {
@@ -369,7 +362,7 @@ public class Builder_Help(LocalizationResources localization)
             if (raw.Length <= maxWidth) yield return part;
             else
             {
-                //Long item, wrap it based on the width
+                // Long item, wrap it based on the width
                 var segments = new Markup(part).GetSegments(AnsiConsole.Console).ToList();
                 for (var i = 0; i < raw.Length;)
                 {
@@ -399,7 +392,7 @@ public class Builder_Help(LocalizationResources localization)
 
                     string RenderMarkup(string substring) // i = start of substring
                     {
-                        List<(int start, int length, Style style)> list = new();
+                        List<(int start, int length, Style style)> list = [];
                         var position = 0;
                         for (var n = 0; n < segments.Count && position < i + substring.Length; n++)
                         {

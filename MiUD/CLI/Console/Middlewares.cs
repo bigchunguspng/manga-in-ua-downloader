@@ -2,6 +2,7 @@ using System.CommandLine.Builder;
 using System.CommandLine.Invocation;
 using System.Reflection;
 using System.Text.Json;
+using MiUD.Tools;
 using Spectre.Console;
 
 namespace MiUD.CLI.Console;
@@ -82,7 +83,7 @@ public static class Middlewares
             : versionAttribute.InformationalVersion;                         // 2.5.4+f582fa6fe…
     });
 
-    private record            LatestReleaseInfo(string tag_name);
+    public  record            LatestReleaseInfo(string tag_name);
 
     private static async Task<LatestReleaseInfo?> GetLatestVersion()
     {
@@ -90,7 +91,7 @@ public static class Middlewares
         client.DefaultRequestHeaders.Add("User-Agent", "request");
         var response = await client.GetAsync(LATEST);
         var content = await response.Content.ReadAsStringAsync();
-        return JsonSerializer.Deserialize<LatestReleaseInfo>(content);
+        return JsonSerializer.Deserialize(content, Json.Default.LatestReleaseInfo);
     }
 
     private static int CompareVersions(string current, string latest)

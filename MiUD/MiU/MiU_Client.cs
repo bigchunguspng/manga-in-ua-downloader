@@ -25,11 +25,6 @@ public class MiU_Client
     public static bool   IsMangaPageURL(string url) => _r_url_manga  .IsMatch(url);
     public static bool IsChapterPageURL(string url) => _r_url_chapter.IsMatch(url);
 
-    private static readonly JsonSerializerOptions JsonOps = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
-
     // LOGIC (simple)
 
     public static int
@@ -66,7 +61,7 @@ public class MiU_Client
         var json = await _client
             .GetAsync($"/engine/ajax/mgsearch.php?mode=page&q={query}&page={page}")
             .ReadContent();
-        var    data = JsonSerializer.Deserialize<MangaSearchResponse>(json, JsonOps);
+        var    data = JsonSerializer.Deserialize(json, Json.Default.MangaSearchResponse);
         return data ?? throw new Exception("Failed to parse API response.");
     }
 
@@ -85,7 +80,7 @@ public class MiU_Client
         var json = await _client
             .PostAsync($"/engine/ajax/controller.php?mod=mgchapters&news_id={manga_id}", null)
             .ReadContent();
-        var    data = JsonSerializer.Deserialize<MangaChaptersResponse>(json, JsonOps);
+        var    data = JsonSerializer.Deserialize(json, Json.Default.MangaChaptersResponse);
         return data ?? throw new Exception("Failed to parse API response.");
     }
 

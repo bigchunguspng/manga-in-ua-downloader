@@ -238,6 +238,12 @@ public partial class Handler_MiU : IMangaResourceHandler
 
         var (title, pages, chapter) = await WithStatus_GetChapterInfo();
 
+        if (pages.Count == 0)
+        {
+            AnsiConsole.MarkupLine(LITERALLY_1984());
+            return;
+        }
+
         var root = GetRootDirectory(title);
         var path = Path.Combine(root, VolumeDirectoryName(chapter.Volume));
 

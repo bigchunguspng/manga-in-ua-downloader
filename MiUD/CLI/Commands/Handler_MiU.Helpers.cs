@@ -144,6 +144,12 @@ public partial class Handler_MiU
           +     "\n[mediumpurple]Ймовірно тайтл було ліцензовано.[/]\n";
     }
 
+    private static string LITERALLY_1984()
+    {
+        return "\nНа сторінці розділу не знайдено жодної сторінки."
+          +    "\n[mediumpurple]Ймовірно тайтл було ліцензовано.[/]\n";
+    }
+
     private string DOWNLOAD_START(string path)
     {
         var dir = MakeDirectory

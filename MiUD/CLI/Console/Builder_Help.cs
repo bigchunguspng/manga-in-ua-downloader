@@ -349,77 +349,80 @@ public class Builder_Help(LocalizationResources localization)
         // none of options are global in this app.
     }
 
+    private static (string Raw, Style[] Styles) ParseMarkup(string markup)
+    {
+        var segments = new Markup(markup).GetSegments(AnsiConsole.Console).ToList();
+        var raw = string.Concat(segments.Select(x => x.Text));
+        var styles = new Style[raw.Length];
+        var position = 0;
+        foreach (var segment in segments)
+        {
+            for (var k = 0; k < segment.Text.Length && position < styles.Length; k++)
+            {
+                styles[position++] = segment.Style;
+            }
+        }
+        for (; position < styles.Length; position++) styles[position] = Style.Plain;
+        return (raw, styles);
+    }
+
     private static IEnumerable<string> WrapText(string text, int maxWidth)
     {
         if (text.IsNull_OrWhiteSpace()) yield break;
 
         // First handle existing new lines
-        var parts = text.Split(["\r\n", "\n"], StringSplitOptions.None);
+        var lines = text.Split(["\r\n", "\n"], StringSplitOptions.None);
 
-        foreach (var part in parts)
+        foreach (var line in lines)
         {
-            var raw = part.RemoveMarkup();
-            if (raw.Length <= maxWidth) yield return part;
+            var (raw, styles) = ParseMarkup(line);
+            if (raw.Length <= maxWidth) yield return line;
             else
             {
-                // Long item, wrap it based on the width
-                var segments = new Markup(part).GetSegments(AnsiConsole.Console).ToList();
-                for (var i = 0; i < raw.Length;)
+                // Long item, wrap it based on the width (greedy, by words)
+                for (var i = SkipWhiteSpace(raw, 0); i < raw.Length;)
                 {
-                    if (raw.Length - i < maxWidth)
+                    if (raw.Length - i <= maxWidth)
                     {
-                        yield return RenderMarkup(raw.Substring(i));
+                        yield return RenderMarkup(i, raw.Length - i);
                         break;
                     }
-                    else
-                    {
-                        var length = -1;
-                        for (var j = 0; j + i < raw.Length && j < maxWidth; j++)
-                        {
-                            if (char.IsWhiteSpace(raw[i + j]))
-                            {
-                                length = j + 1;
-                            }
-                        }
-                        if (length == -1)
-                        {
-                            length = maxWidth;
-                        }
-                        yield return RenderMarkup(raw.Substring(i, length));
 
-                        i += length;
+                    // a space at index i + maxWidth still fits the line (its text ends at maxWidth)
+                    var breakAt = -1;
+                    for (var k = i + 1; k <= i + maxWidth && k < raw.Length; k++)
+                    {
+                        if (char.IsWhiteSpace(raw[k])) breakAt = k;
                     }
 
-                    string RenderMarkup(string substring) // i = start of substring
+                    var length = breakAt == -1 ? maxWidth : breakAt - i;
+                    yield return RenderMarkup(i, length);
+
+                    i = SkipWhiteSpace(raw, breakAt == -1 ? i + length : breakAt);
+                }
+
+                static int SkipWhiteSpace(string text, int index)
+                {
+                    while (index < text.Length && char.IsWhiteSpace(text[index])) index++;
+                    return index;
+                }
+
+                string RenderMarkup(int start, int length) // builds markup for raw[start..start+length)
+                {
+                    var markup = new List<string>();
+                    var from = start;
+                    var stop = start + length;
+                    while (from < stop)
                     {
-                        List<(int start, int length, Style style)> list = [];
-                        var position = 0;
-                        for (var n = 0; n < segments.Count && position < i + substring.Length; n++)
-                        {
-                            var segment = segments[n];
-                            // if segment has style and overlaps substring
-                            if (!segment.Style.Equals(Style.Plain) && (position >= i || position + segment.Text.Length >= i))
-                            {
-                                var index  = position - i;
-                                var start  = Math.Max(index, 0);
-                                var finish = Math.Min(index + segment.Text.Length, substring.Length);
-                                var length = finish - start;
-                                list.Add((start, length, segment.Style));
-                            }
-                            position += segment.Text.Length;
-                        }
+                        var style = styles[from];
+                        var to = from + 1;
+                        while (to < stop && Equals(styles[to], style)) to++;
 
-                        for (var x = list.Count - 1; x >= 0; x--)
-                        {
-                            var s = list[x];
-                            var a = substring.Substring(0, s.start);
-                            var b = substring.Substring(s.start, s.length).EscapeMarkup();
-                            var c = substring.Substring(s.start + s.length);
-                            substring = $"{a}[{s.style.ToMarkup()}]{b}[/]{c}";
-                        }
-
-                        return substring;
+                        var content = raw.Substring(from, to - from).EscapeMarkup();
+                        markup.Add(style.Equals(Style.Plain) ? content : $"[{style.ToMarkup()}]{content}[/]");
+                        from = to;
                     }
+                    return string.Concat(markup);
                 }
             }
         }

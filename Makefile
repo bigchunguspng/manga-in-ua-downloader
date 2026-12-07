@@ -8,7 +8,7 @@ endif
 
 PROJ     := MiUD/MiUD.csproj
 WDIR_BIN := MiUD/bin/Debug/net10.0
-WDIR_PUB := MiUD/bin/Release/net10.0/publish
+WDIR_PUB := MiUD/bin/Release/net10.0/$(RUNTIME)/publish
 
 build-r:
 	dotnet build $(PROJ) -c Release --no-restore

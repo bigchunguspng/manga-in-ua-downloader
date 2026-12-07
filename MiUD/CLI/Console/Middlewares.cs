@@ -10,6 +10,36 @@ namespace MiUD.CLI.Console;
 
 public static class Middlewares
 {
+    // COLOR
+
+    public static CommandLineBuilder UseColorModeSwitch
+        (this CommandLineBuilder builder)
+    {
+        builder.AddMiddleware(async (context, next) =>
+        {
+            var no_color = context.ParseResult.GetValueForOption(Builder_Root.Op_NoColor);
+            if (no_color)
+                AnsiConsole.Console.Profile.Capabilities.ColorSystem = ColorSystem.NoColors;
+
+            await next(context);
+        }, MiddlewareOrder.ExceptionHandler);
+
+        return builder;
+    }
+
+    public static CommandLineBuilder UseDebugModeSwitch
+        (this CommandLineBuilder builder)
+    {
+        builder.AddMiddleware(async (context, next) =>
+        {
+            Spectre.Extensions.DEBUG_MODE = context.ParseResult.GetValueForOption(Builder_Root.Op_Debug);
+
+            await next(context);
+        }, MiddlewareOrder.ExceptionHandler);
+
+        return builder;
+    }
+
     // ERRORS
 
     public static CommandLineBuilder UseParseErrorReporting

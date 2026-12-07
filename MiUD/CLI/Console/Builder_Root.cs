@@ -43,6 +43,9 @@ public static class Builder_Root
     public static readonly Option<bool>   Op_Search           = new(["-s",  "--search"]);
     public static readonly Option<bool>   Op_PrintUrl         = new(["-u",  "--url"]);
 
+    public static readonly Option<bool>   Op_Debug            = new(["-g",  "--debug"]);
+    public static readonly Option<bool>   Op_NoColor          = new(["-n",  "--no-color"]);
+
     public static Command Build(ICommandHandler handler)
     {
         Cmd_Root.Description = $"[bold]Ця програма[/] завантажує [yellow]манґу[/] з сайту [deeppink3]{MiU_Client.URL}[/].";
@@ -72,6 +75,9 @@ public static class Builder_Root
         AddOption(Op_Search,   "Здійснює пошук манґи. [dim](URL не потрібен)[/]");
         AddOption(Op_PrintUrl, "Виводить посилання на знайдену манґу в термінал.\n");
 
+        AddOption(Op_Debug,    "Більш детальні повідомлення про помилки.");
+        AddOption(Op_NoColor,  "Монотонний режим.\n");
+
         Op_Chapter        .ArgumentHelpName = _chapter;
         Op_ChapterFrom    .ArgumentHelpName = _chapter;
         Op_ChapterTo      .ArgumentHelpName = _chapter;
@@ -84,6 +90,14 @@ public static class Builder_Root
         Op_PrefTranslator .ArgumentHelpName = _nick;
         Op_Search         .ArgumentHelpName = _query;
 
+        Op_Debug.SetDefaultValue(
+#if DEBUG
+            true
+#else
+            false
+#endif
+        );
+
         var hb = Builder_Help.Instance;
         hb.HideDefaultValue(Op_Chapter);
         hb.HideDefaultValue(Op_ChapterFrom);
@@ -91,6 +105,7 @@ public static class Builder_Root
         hb.HideDefaultValue(Op_Volume);
         hb.HideDefaultValue(Op_VolumeFrom);
         hb.HideDefaultValue(Op_VolumeTo);
+        hb.HideDefaultValue(Op_Debug);
 
         Cmd_Root.AddArgument(Arg_URL);
         Cmd_Root.Handler = handler;

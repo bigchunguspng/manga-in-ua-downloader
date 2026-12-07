@@ -125,12 +125,23 @@ public partial class Handler_MiU
         return e is null ? " невідома\n" : $"\n{e.ReadableText()}";
     }
 
-    private static string N_CHAPTERS_OF_THIS_MANGA(int count, string? title, string? type)
+    private static string N_CHAPTERS(int count)
+    {
+        return $"[blue]{count} розділ{Ending_UKR(count)}[/]";
+    }
+
+    private static string OF_MANGA(string? title, string? type)
     {
         return title is null
-            ? $"[blue]{count} розділ{Ending_UKR(count)}[/]:"
-            : $"[blue]{count} розділ{Ending_UKR(count)}[/] "
-            + $"{Type_Possessive(type)} [yellow]\"{title.EscapeMarkup()}\"[/]:";
+            ? ""
+            : $" {Type_Possessive(type)} [yellow]\"{title.EscapeMarkup()}\"[/]";
+    }
+
+    private static string RIP_ALEXANDRIA
+        (string? title, string? type)
+    {
+        return $"\nНе знайдено жодного розділу{OF_MANGA(title, type)}."
+          +     "\n[mediumpurple]Ймовірно тайтл було ліцензовано.[/]\n";
     }
 
     private string DOWNLOAD_START(string path)

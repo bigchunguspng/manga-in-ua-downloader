@@ -119,10 +119,16 @@ public partial class Handler_MiU : IMangaResourceHandler
 
         var (title, type, response) = await WithStatus_GetMangaInfo();
 
+        if (response.Chapters.Count == 0)
+        {
+            AnsiConsole.MarkupLine(RIP_ALEXANDRIA(title, type));
+            return;
+        }
+
         var chapters     = MiU_Logic.GetChapters             (response.Chapters).ToList();
         var translations = MiU_Logic.GetTranslationsByChapter(response.Chapters);
 
-        AnsiConsole.MarkupLine($"\nЗнайдено {N_CHAPTERS_OF_THIS_MANGA(chapters.Count, title, type)}");
+        AnsiConsole.MarkupLine($"\nЗнайдено {N_CHAPTERS(chapters.Count)}{OF_MANGA(title, type)}:");
         AnsiConsole.Write(ChaptersFoundTable(chapters, translations));
     }
 
@@ -130,9 +136,16 @@ public partial class Handler_MiU : IMangaResourceHandler
 
     private async Task Chapters_ListOrDownload()
     {
-        AnsiConsole.MarkupLine($"Виконую команду [yellow][[{(ListSelected ? "перелік" : "завантаження")} декількох розділів]][/]");
+        var action = ListSelected ? "перелік" : "завантаження";
+        AnsiConsole.MarkupLine($"Виконую команду [yellow][[{action} декількох розділів]][/]");
 
         var (title, type, response) = await WithStatus_GetMangaInfo();
+
+        if (response.Chapters.Count == 0)
+        {
+            AnsiConsole.MarkupLine(RIP_ALEXANDRIA(title, type));
+            return;
+        }
 
         var filter = new MangaFilter
         (
@@ -143,11 +156,11 @@ public partial class Handler_MiU : IMangaResourceHandler
         var chapters = MiU_Logic.GetChapters(response.Chapters, filter).ToList();
         if (chapters.Count == 0)
         {
-            AnsiConsole.MarkupLine("\n[yellow]За вашим запитом не знайдено жодного розділу манґи, спробуйте прибрати зайві опції.\n[/]");
+            AnsiConsole.MarkupLine("\n[yellow]За вашим запитом не знайдено жодного розділу, спробуйте прибрати зайві опції.[/]\n");
             return;
         }
 
-        AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено {N_CHAPTERS_OF_THIS_MANGA(chapters.Count, title, type)}");
+        AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено {N_CHAPTERS(chapters.Count)}{OF_MANGA(title, type)}:");
         AnsiConsole.Write(ChaptersFoundTable(chapters));
 
         if (ListSelected) return;

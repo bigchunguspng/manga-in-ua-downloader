@@ -155,7 +155,7 @@ public partial class Handler_MiU : IMangaResourceHandler
         // download
 
         var title_save = Title ?? title ?? UNNAMED_MANGA;
-        var root = GetRootDirectory(title_save);
+        var root_dir   = GetRootDirectory(title_save);
 
         Exception? exception = null;
         var downloading = new List<Task>(chapters.Count);
@@ -163,29 +163,35 @@ public partial class Handler_MiU : IMangaResourceHandler
 
         await GetChapterDownloadingProgress().StartAsync(async ctx =>
         {
-            AnsiConsole.MarkupLine(DOWNLOAD_START(root));
+            AnsiConsole.MarkupLine(DOWNLOAD_START(root_dir));
             ProgressTask? progress = null;
             try
             {
                 foreach (var volume in chapters.GroupBy(x => x.Volume))
                 {
-                    var vol = Path.Combine(root, VolumeDirectoryName(volume.Key));
+                    var vol_dir = Path.Combine(root_dir, VolumeDirectoryName(volume.Key));
 
                     foreach (var chapter in volume)
                     {
-                        var path = Chapterize ? Path.Combine(vol, ChapterDirectoryName(chapter)) : vol;
+                        var path = Chapterize
+                            ? Path.Combine(vol_dir, ChapterDirectoryName(chapter))
+                            :              vol_dir;
                         directories.Add(path);
 
                         if (Wait > 0 && progress != null)
                         {
                             await Task.Delay(TimeSpan.FromSeconds(Wait));
                         }
+                        else if (Wait < 0 && downloading.Count > 0)
+                        {
+                            await downloading[^1];
+                        }
 
                         progress = NewChapterProgressTask(ctx, chapter);
                         var pages = await _client.GetChapterPages(chapter.URL);
 
                         DownloadTask downloader = Cbz
-                            ? new DownloadTask_Cbz(CbzFileName(title_save, chapter), root)
+                            ? new DownloadTask_Cbz(CbzFileName(title_save, chapter), root_dir)
                             : new DownloadTask_Raw();
 
                         downloading.Add(downloader.Of(pages, path, chapter.Chapter, Chapterize).Run(progress));

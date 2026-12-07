@@ -21,11 +21,24 @@ public class Localization : LocalizationResources
 
     public override string RequiredArgumentMissing
         (SymbolResult symbolResult)
-        => $"""Команда "{symbolResult.Symbol.Name}" була викликана без необхідного аргументу.""";
+    {
+        var symbol = symbolResult.Symbol;
+        var thing  = symbol is Option ? "Опція" : "Команда";
+        var name   = symbol is Option opt ? string.Join(" / ", opt.Aliases) : symbol.Name;
+        return $"""{thing} "{name}" була викликана без необхідного аргументу.""";
+    }
 
     public override string ArgumentConversionCannotParseForOption
         (string value, string option, Type expected)
-        => $"""Не вдалося розібрати аргумент "{value}" до опції "{option}" як значення типу "{expected}".""";
+    {
+        var type = expected.Name switch
+        {
+            "Single" => "дробове число",
+            "Int32"  => "ціле число",
+            _ => expected.Name,
+        };
+        return $"""Не вдалося розібрати аргумент "{value}" до опції "{option}" як значення типу "{type}".""";
+    }
 
     public override string UnrecognizedCommandOrArgument
         (string arg)

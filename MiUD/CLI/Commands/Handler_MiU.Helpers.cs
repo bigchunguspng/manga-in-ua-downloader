@@ -10,8 +10,6 @@ public partial class Handler_MiU
 {
     #region USER INTERFACE
 
-    private const string STATUS_COLOR = "yellow";
-
     private static string GetTranslationStateStyle(string st)
     {
         return st.StartsWith("Тр", OrdinalIgnoreCase) ? "blue" : "dim";

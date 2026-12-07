@@ -35,7 +35,7 @@ public static class Builder_Root
     public static readonly Option<int>    Op_Wait             = new(["-w",  "--wait"], () => 0);
 
     public static readonly Option<string> Op_OnlyTranslator   = new(["-o",  "--only-translator"]);
-    public static readonly Option<string> Op_PrefTranslator = new(["-p",    "--pref-translator"]);
+    public static readonly Option<string> Op_PrefTranslator   = new(["-p",  "--pref-translator"]);
 
     public static readonly Option<bool>   Op_ListChapters     = new(["-lc", "--list-chapters"]);
     public static readonly Option<bool>   Op_ListSelected     = new(["-ls", "--list-selected"]);

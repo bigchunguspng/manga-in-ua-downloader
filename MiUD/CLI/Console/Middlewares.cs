@@ -2,6 +2,7 @@ using System.CommandLine.Builder;
 using System.CommandLine.Invocation;
 using System.Reflection;
 using System.Text.Json;
+using MiUD.CLI.Spectre;
 using MiUD.Tools;
 using Spectre.Console;
 
@@ -85,14 +86,16 @@ public static class Middlewares
 
     public  record            LatestReleaseInfo(string tag_name);
 
-    private static async Task<LatestReleaseInfo?> GetLatestVersion()
+    private static async Task<LatestReleaseInfo?> GetLatestVersion
+        () => await AnsiConsole.Status().StartAsync("...", async ctx =>
     {
+        ctx.SetStatus("Отримання інформації...", STATUS_COLOR);
         var client = new HttpClient();
         client.DefaultRequestHeaders.Add("User-Agent", "request");
         var response = await client.GetAsync(LATEST);
         var content = await response.Content.ReadAsStringAsync();
         return JsonSerializer.Deserialize(content, Json.Default.LatestReleaseInfo);
-    }
+    });
 
     private static int CompareVersions(string current, string latest)
     {

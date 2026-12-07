@@ -191,18 +191,20 @@ public partial class Handler_MiU
 
             if (item.Num < 1) return new string(' ', 2 + pad_num) + item.Name + (wrap ? "\n" : null);
 
-            var name_len_max = width - 7 - pad_num - pad_id - (item.Adult ? 6 : 0);
-            //                         ^ 1 extra char for weird symbols
-            var show_name = item.Name.Length > name_len_max
-                ? item.Name.CenterEllipsis(name_len_max)
+            var name_len = width - 7 - pad_num - pad_id - (item.Adult ? 6 : 0) - (item.Lic ? 5 : 0);
+            //                     ^ 1 extra char for weird symbols
+            var show_name = item.Name.Length > name_len
+                ? item.Name.CenterEllipsis    (name_len)
                 : item.Name;
+
+            var  lic_len = width - 7 - pad_num - pad_id - (item.Adult ? 6 : 0) - show_name.Length;
 
             var st_color = GetTranslationStateStyle(item.St);
             var sb = new StringBuilder()
                 .Append(' ', pad_num  - item.Num_Digits)
                 .Append($"{item.Num}. ")
                 .Append($"[white]{show_name.EscapeMarkup()}[/]");
-            if (item.Lic    ) sb.Append( " [mediumpurple](ЛІЦЕНЗОВАНО)[/]");
+            if (item.Lic    ) sb.Append($" [mediumpurple]({GetLicLabel()})[/]");
             if (item.Adult  ) sb.Append( " [red1](18+)[/]");
             if (item.Num > 0) sb.Append($" [dim]#{item.Id}[/]");
             sb
@@ -226,6 +228,10 @@ public partial class Handler_MiU
                     .Append($"[dim]переклад: [/][{st_color}]{item.St.ToLower()}[/]");
 
             return sb.ToString();
+
+            string GetLicLabel
+                () => lic_len <  6 ? "Л."
+                :     lic_len < 14 ? "ЛІЦ." : "ЛІЦЕНЗОВАНО";
         }
 
         void FinalizeSelection(string? message = null)

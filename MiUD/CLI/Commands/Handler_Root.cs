@@ -34,7 +34,7 @@ public class Handler_Root(List<IMangaResourceHandler> MangaHandlers) : ICommandH
             return await handler.InvokeAsync(context);
         }
 
-        AnsiConsole.MarkupLine("\nПеревірте [fuchsia]URL[/]. Поточна версія програми підтримує лише наступні ресурси:\n");
+        AnsiConsole.MarkupLine("\nПеревірте URL. Поточна версія програми підтримує лише наступні ресурси:\n");
         AnsiConsole.MarkupLine(string.Join('\n', MangaHandlers.Select(x => $" - [deeppink3]{x.MainPage_URL}[/]")));
         AnsiConsole.WriteLine();
 

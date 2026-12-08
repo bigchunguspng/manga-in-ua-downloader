@@ -111,9 +111,12 @@ public partial class Handler_MiU
         return AnsiConsole.Progress().Columns(columns);
     }
 
-    private static ProgressTask NewChapterProgressTask(ProgressContext ctx, MangaChapter chapter)
+    private static ProgressTask NewChapterProgressTask
+        (ProgressContext ctx, MangaChapter chapter, int pad_v = 0, int pad_c = 0)
     {
-        return ctx.AddTask($"Том {chapter.Volume}. Розділ {chapter.Chapter}:", maxValue: double.NaN);
+        var v = $"{chapter.Volume }".PadLeft(pad_v);
+        var c = $"{chapter.Chapter}".PadLeft(pad_c);
+        return ctx.AddTask($"Том {v}. Розділ {c}:", maxValue: double.NaN);
     }
 
     #endregion

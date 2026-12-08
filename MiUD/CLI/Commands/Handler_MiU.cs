@@ -196,6 +196,9 @@ public partial class Handler_MiU : IMangaResourceHandler
             ProgressTask? progress = null;
             try
             {
+                var pad_v = chapters.DistinctBy(x => x.Volume ).Max(x => $"{x.Volume }".Length);
+                var pad_c = chapters.DistinctBy(x => x.Chapter).Max(x => $"{x.Chapter}".Length);
+
                 foreach (var volume in chapters.GroupBy(x => x.Volume))
                 {
                     var vol_dir = Path.Combine(root_dir, VolumeDirectoryName(volume.Key));
@@ -216,7 +219,7 @@ public partial class Handler_MiU : IMangaResourceHandler
                             await downloading[^1];
                         }
 
-                        progress = NewChapterProgressTask(ctx, chapter);
+                        progress = NewChapterProgressTask(ctx, chapter, pad_v, pad_c);
                         var pages = await _client.GetChapterPages(chapter.URL);
 
                         DownloadTask downloader = Cbz

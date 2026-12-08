@@ -42,6 +42,7 @@ public static class Builder_Root
 
     public static readonly Option<bool>   Op_Search           = new(["-s",  "--search"]);
     public static readonly Option<bool>   Op_PrintUrl         = new(["-u",  "--url"]);
+    public static readonly Option<bool>   Op_PrintNum         = new(["-i",  "--id"]);
 
     public static readonly Option<bool>   Op_Debug            = new(["-g",  "--debug"]);
     public static readonly Option<bool>   Op_NoColor          = new(["-n",  "--no-color"]);
@@ -73,7 +74,8 @@ public static class Builder_Root
         AddOption(Op_ListSelected, "Перелічує розділи (обрані переклади). " + "[dim](без завантаження)[/]\n");
 
         AddOption(Op_Search,   "Здійснює пошук манґи. [dim](URL не потрібен)[/]");
-        AddOption(Op_PrintUrl, "Виводить посилання на знайдену манґу в термінал.\n");
+        AddOption(Op_PrintUrl, "Виводить посилання на знайдену манґу в термінал.");
+        AddOption(Op_PrintNum, "Копіює чи виводить номер (id) знайденої манґи.\n");
 
         AddOption(Op_Debug,    "Більш детальні повідомлення про помилки.");
         AddOption(Op_NoColor,  "Монотонний режим.\n");

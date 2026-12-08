@@ -119,7 +119,7 @@ public partial class Handler_MiU
             AnsiConsole.MarkupLine("");
             AnsiConsole.Markup("  ");
             AnsiConsole.MarkupLine(GetMangaDetailsCard(item));
-            await SendLink(item.GetAbsURL());
+            await SendLink(item);
             return;
         }
 
@@ -177,7 +177,7 @@ public partial class Handler_MiU
         else
         {
             FinalizeSelection();
-            await SendLink(choice.GetAbsURL());
+            await SendLink(choice);
         }
 
         return;
@@ -254,26 +254,35 @@ public partial class Handler_MiU
                 AnsiConsole.MarkupLine(message);
         }
 
-        async Task SendLink(string url)
+        async Task SendLink(MangaDetails item)
         {
             var copy_failed = false;
             var copy = result.GetValueForOption(Builder_Root.Op_PrintUrl) == false;
+            var cpId = result.GetValueForOption(Builder_Root.Op_PrintNum);
+
+            var text  = cpId ? item.Id.ToString() : item.GetAbsURL();
+            var thing = cpId ? "Номер" : "Посилання";
             if (copy)
             {
                 try
                 {
-                    await ClipboardService.SetTextAsync(url);
-                    AnsiConsole.MarkupLine("\n[yellow]Посилання скопійовано до буферу обміну![/]\n");
+                    await ClipboardService.SetTextAsync(text);
+                    AnsiConsole.MarkupLine($"\n[yellow]{thing} скопійовано до буферу обміну![/]\n");
                 }
                 catch
                 {
-                    AnsiConsole.MarkupLine("\n[dim]Не вдалося скопіювати посилання.[/]");
+                    AnsiConsole.MarkupLine($"\n[dim]Не вдалося скопіювати {thing.ToLower()}.[/]");
                     copy_failed = true;
                 }
             }
 
             if (!copy || copy_failed)
-                AnsiConsole.MarkupLine($"\n[yellow]Посилання:[/]\n[deeppink3]{url.EscapeMarkup()}[/]\n");
+            {
+                var key = cpId
+                    ?             $" {text.EscapeMarkup()}\n"
+                    : $"\n[deeppink3]{text.EscapeMarkup()}[/]\n";
+                AnsiConsole.MarkupLine($"\n[yellow]{thing}:[/]{key}");
+            }
         }
     }
 }

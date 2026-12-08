@@ -1,5 +1,6 @@
 using MiUD.CLI.Spectre;
 using MiUD.MiU;
+using MiUD.Tools;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 using static System.StringComparison;
@@ -204,40 +205,36 @@ public partial class Handler_MiU
     private string GetRootDirectory(string title)
     {
         return MakeDirectory
-            ? Directory.CreateDirectory(RemoveIllegalChars(title)).FullName
+            ? Directory.CreateDirectory(title.RemoveIllegalChars()).FullName
             : Environment.CurrentDirectory;
     }
 
     private static string  VolumeDirectoryName(float n) => $"Том {n}";
 
-    private static string ChapterDirectoryName(MangaChapter chapter)
+    private static string ChapterDirectoryName(MangaChapter chapter, string? translator = null)
     {
         var name = chapter.Title == UNNAMED_CHAPTER
-            ? $"Розділ {chapter.Chapter}"
-            : $"Розділ {chapter.Chapter} - {chapter.Title}";
+            ? $"Розділ {chapter.Chapter}{translator}"
+            : $"Розділ {chapter.Chapter} - {chapter.Title}{translator}";
 
-        return RemoveIllegalChars(name);
+        return name.RemoveIllegalChars();
     }
 
     private static string CbzChapterName
-        (string title, MangaChapter chapter) =>
-        $"{RemoveIllegalChars(title)} - Том {chapter.Volume}. Розділ {chapter.Chapter}.cbz";
+        (string title, MangaChapter chapter, string? translator = null) =>
+        $"{title} - Том {chapter.Volume}. Розділ {chapter.Chapter}{translator}.cbz"
+            .RemoveIllegalChars();
 
     private static string CbzVolumeName
         (string title, MangaChapter chapter) =>
-        $"{RemoveIllegalChars(title)} - Том {chapter.Volume}.cbz";
+        $"{title} - Том {chapter.Volume}.cbz"
+            .RemoveIllegalChars();
 
     private string CbzFileName
-        (string title, MangaChapter chapter) =>
+        (string title, MangaChapter chapter, string? translator = null) =>
         Chapterize
-            ? CbzChapterName(title, chapter)
+            ? CbzChapterName(title, chapter, translator)
             : CbzVolumeName (title, chapter);
-
-    private static string RemoveIllegalChars(string pathPart)
-    {
-        var chars = Path.GetInvalidFileNameChars();
-        return string.Join("", pathPart.Split(chars));
-    }
 
     #endregion
 

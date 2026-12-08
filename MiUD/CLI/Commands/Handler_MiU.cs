@@ -205,12 +205,16 @@ public partial class Handler_MiU : IMangaResourceHandler
 
                     foreach (var chapter in volume)
                     {
+                        var translations = volume.Count(x => x.Chapter == chapter.Chapter);
+                        var translator = translations > 1 ? $", {chapter.Translator}" : null;
+                        // ^ yes, you can download different translations of the same chapter
+
                         var path = Chapterize
-                            ? Path.Combine(vol_dir, ChapterDirectoryName(chapter))
+                            ? Path.Combine(vol_dir, ChapterDirectoryName(chapter, translator))
                             :              vol_dir;
                         directories.Add(path);
 
-                        if (Wait > 0 && progress != null)
+                        if      (Wait > 0 && progress != null)
                         {
                             await Task.Delay(TimeSpan.FromSeconds(Wait));
                         }
@@ -223,10 +227,11 @@ public partial class Handler_MiU : IMangaResourceHandler
                         var pages = await _client.GetChapterPages(chapter.URL);
 
                         DownloadTask downloader = Cbz
-                            ? new DownloadTask_Cbz(CbzFileName(title_save, chapter), root_dir)
+                            ? new DownloadTask_Cbz(CbzFileName(title_save, chapter, translator), root_dir)
                             : new DownloadTask_Raw();
 
-                        downloading.Add(downloader.Of(pages, path, chapter.Chapter, Chapterize).Run(progress));
+                        downloader.Setup(pages, path, chapter.Chapter, Chapterize, translator);
+                        downloading.Add(downloader.Run(progress));
                     }
                 }
             }
@@ -278,7 +283,7 @@ public partial class Handler_MiU : IMangaResourceHandler
                 ? new DownloadTask_Cbz(CbzChapterName(title, chapter), root)
                 : new DownloadTask_Raw();
 
-            await downloader.Of(pages, path, chapter.Chapter, Chapterize).Run(progress);
+            await downloader.Setup(pages, path, chapter.Chapter, Chapterize).Run(progress);
 
             if (Cbz) ClearEmptyDirectories(path);
         });

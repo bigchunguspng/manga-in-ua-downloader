@@ -33,6 +33,6 @@ public class DownloadTask_Raw : DownloadTask
 
     private int page;
 
-    private string ChapterPageNumber() => $"{Chapter} - {(++page).ToString().PadLeft(3, '0')}";
-    private string        PageNumber() =>                (++page).ToString().PadLeft(2, '0');
+    private string ChapterPageNumber() => $"{Chapter}{Translator} - {++page:000}";
+    private string        PageNumber() =>                         $"{++page:00}";
 }

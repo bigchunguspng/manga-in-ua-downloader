@@ -15,6 +15,13 @@ public static class Extensions
     public static string? MakeNull_IfWhiteSpace
         (this string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
 
+    public static string RemoveIllegalChars
+        (this string path)
+    {
+        var chars = Path.GetInvalidFileNameChars();
+        return string.Join("", path.Split(chars));
+    }
+
     public static string CenterEllipsis
         (this string text, int length)
     {

@@ -13,7 +13,9 @@ public class DownloadTask_Cbz(string filename, string root) : DownloadTask_Raw
 
         progress.SetStatus("[olive]Archiving...[/]");
 
-        var pattern = Chapterize ? "*.*" : $"{Chapter} - *.*";
+        var pattern = Chapterize
+            ?                          "*.*"
+            : $"{Chapter}{Translator} - *.*";
         var pages = Directory.GetFiles(Location, pattern);
         var archive = Path.Combine(root, filename);
 
@@ -29,14 +31,14 @@ public class DownloadTask_Cbz(string filename, string root) : DownloadTask_Raw
     {
         try
         {
-            using var zip = ZipFile.Open(archive, ZipArchiveMode.Update);
+            await using var zip = await ZipFile.OpenAsync(archive, ZipArchiveMode.Update);
             var skip = zip.Entries.Select(x => x.Name).ToList();
             foreach (var page in pages)
             {
                 var name = Path.GetFileName(page);
                 if (skip.Contains(name)) continue;
 
-                zip.CreateEntryFromFile(page, name);
+                await zip.CreateEntryFromFileAsync(page, name);
             }
         }
         catch // archive can be used by another process >> try later

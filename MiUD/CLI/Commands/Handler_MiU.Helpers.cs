@@ -92,8 +92,8 @@ public partial class Handler_MiU
     private static Table CreateChaptersTable()
     {
         return new Table().BorderColor(Color.White).Border(TableBorder.Simple)
-            .AddColumn(new TableColumn("VOL").RightAligned())
-            .AddColumn(new TableColumn("CH" ).RightAligned())
+            .AddColumn(new TableColumn("VOL").RightAligned().NoWrap())
+            .AddColumn(new TableColumn("CH" ).RightAligned().NoWrap())
             .AddColumn(new TableColumn("TITLE"))
             .AddColumn(new TableColumn("TRANSLATED BY"));
     }

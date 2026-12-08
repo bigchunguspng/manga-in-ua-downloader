@@ -62,23 +62,22 @@ public static class MiU_Logic
 
     public static List<List<MangaChapter>>
         GetTranslationsByChapter
-        (List<ChapterDetails> api_chapters)
+        (List<ChapterDetails> api_chapters, MangaFilter filter)
     {
         return MapChapters(api_chapters)
-            .Select(x => x.ToList())
+            .Select(g => g.Where(filter.ChapterNumberIsRequested).ToList())
+            .Where(x => x.Count > 0)
             .ToList();
     }
 
     public static IEnumerable<MangaChapter> GetChapters
-        (List<ChapterDetails> api_chapters, MangaFilter? filter = null)
+        (List<ChapterDetails> api_chapters, MangaFilter filter)
     {
-        var chapters = MapChapters(api_chapters).SelectMany(x => x);
+        var chapters = MapChapters(api_chapters)
+            .SelectMany(x => x)
+            .Where(filter.ChapterNumberIsRequested);
 
-        if (filter is not null)
-            chapters = chapters.Where(filter.ChapterNumberIsRequested);
-
-        if (filter is null
-         || filter.Translator is null)
+        if (filter.Translator is null)
             return chapters.Where(x => x.IsMainTranslation);
 
         if (filter.OnlyThisTranslator)
@@ -131,10 +130,15 @@ public record MangaFilter
 (
     RangeF  Chapters,
     RangeF  Volumes,
-    string? Translator,
-    bool    OnlyThisTranslator
+    string? Translator         = null,
+    bool    OnlyThisTranslator = false
 )
 {
+    public bool Configured =>
+        Chapters.Configured
+     ||  Volumes.Configured
+     || Translator != null;
+
     public bool ChapterNumberIsRequested
         (MangaChapter c) =>
         Volumes .Includes(c.Volume)
@@ -143,5 +147,15 @@ public record MangaFilter
 
 public readonly struct RangeF(float min, float max)
 {
+    public bool Configured =>
+        min != float.MinValue
+     || max != float.MaxValue;
+
     public bool Includes(float x) => x >= min && x <= max;
+
+    public static RangeF Create
+        (float exactly, float min, float max) =>
+        exactly < 0
+            ? new RangeF(min, max)
+            : new RangeF(exactly, exactly);
 }

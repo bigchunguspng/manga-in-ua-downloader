@@ -115,7 +115,14 @@ public partial class Handler_MiU : IMangaResourceHandler
 
     private async Task Chapters_ListAll()
     {
-        AnsiConsole.MarkupLine("Виконую команду [yellow][[перелік всіх розділів]][/]");
+        var filter = new MangaFilter
+        (
+            RangeF.Create(Chapter, FromChapter, ToChapter),
+            RangeF.Create(Volume , FromVolume , ToVolume )
+        );
+
+        var how_many = filter.Configured ? "декількох" : "всіх";
+        AnsiConsole.MarkupLine($"Виконую [yellow][[перелік {how_many} розділів]][/] [dim][[всі переклади]][/]");
 
         var (title, type, response) = await WithStatus_GetMangaInfo();
 
@@ -125,10 +132,17 @@ public partial class Handler_MiU : IMangaResourceHandler
             return;
         }
 
-        var chapters     = MiU_Logic.GetChapters             (response.Chapters).ToList();
-        var translations = MiU_Logic.GetTranslationsByChapter(response.Chapters);
+        var chapters     = MiU_Logic.GetChapters             (response.Chapters, filter).ToList();
+        var translations = MiU_Logic.GetTranslationsByChapter(response.Chapters, filter);
+        if (chapters.Count == 0)
+        {
+            AnsiConsole.MarkupLine(NO_CHAPTERS_FOUND());
+            return;
+        }
 
-        AnsiConsole.MarkupLine($"\nЗнайдено {N_CHAPTERS(chapters.Count)}{OF_MANGA(title, type)}:");
+        var cc = chapters.Count;
+        var tc = translations.Sum(x => x.Count);
+        AnsiConsole.MarkupLine($"\nЗнайдено {N_CHAPTERS(cc)}{N_TRANSLATIONS(tc, cc)}{OF_MANGA(title, type)}:");
         AnsiConsole.Write(ChaptersFoundTable(chapters, translations));
     }
 
@@ -136,8 +150,16 @@ public partial class Handler_MiU : IMangaResourceHandler
 
     private async Task Chapters_ListOrDownload()
     {
+        var filter = new MangaFilter
+        (
+            RangeF.Create(Chapter, FromChapter, ToChapter),
+            RangeF.Create(Volume , FromVolume , ToVolume ),
+            Translator, OnlyThisTranslator
+        );
+
         var action = ListSelected ? "перелік" : "завантаження";
-        AnsiConsole.MarkupLine($"Виконую команду [yellow][[{action} декількох розділів]][/]");
+        var how_many = filter.Configured ? "декількох" : "всіх";
+        AnsiConsole.MarkupLine($"Виконую [yellow][[{action} {how_many} розділів]][/]");
 
         var (title, type, response) = await WithStatus_GetMangaInfo();
 
@@ -147,20 +169,14 @@ public partial class Handler_MiU : IMangaResourceHandler
             return;
         }
 
-        var filter = new MangaFilter
-        (
-            Chapter < 0 ? new RangeF(FromChapter, ToChapter) : new RangeF(Chapter, Chapter),
-            Volume  < 0 ? new RangeF(FromVolume,  ToVolume ) : new RangeF(Volume,  Volume ),
-            Translator, OnlyThisTranslator
-        );
         var chapters = MiU_Logic.GetChapters(response.Chapters, filter).ToList();
         if (chapters.Count == 0)
         {
-            AnsiConsole.MarkupLine("\n[yellow]За вашим запитом не знайдено жодного розділу, спробуйте прибрати зайві опції.[/]\n");
+            AnsiConsole.MarkupLine(NO_CHAPTERS_FOUND());
             return;
         }
 
-        AnsiConsole.MarkupLine($"\nЗа вашим запитом знайдено {N_CHAPTERS(chapters.Count)}{OF_MANGA(title, type)}:");
+        AnsiConsole.MarkupLine($"\nЗнайдено {N_CHAPTERS(chapters.Count)}{OF_MANGA(title, type)}:");
         AnsiConsole.Write(ChaptersFoundTable(chapters));
 
         if (ListSelected) return;
@@ -234,7 +250,7 @@ public partial class Handler_MiU : IMangaResourceHandler
 
     private async Task SingleChapter_Download()
     {
-        AnsiConsole.MarkupLine("Виконую команду [yellow][[завантаження одного розділу]][/]");
+        AnsiConsole.MarkupLine("Виконую [yellow][[завантаження одного розділу]][/]");
 
         var (title, pages, chapter) = await WithStatus_GetChapterInfo();
 

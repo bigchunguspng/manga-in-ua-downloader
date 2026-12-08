@@ -130,6 +130,13 @@ public partial class Handler_MiU
         return $"[blue]{count} розділ{Ending_UKR(count)}[/]";
     }
 
+    private static string N_TRANSLATIONS(int count, int chapter_count)
+    {
+        return count == chapter_count
+            ? ""
+            : $" [dim]({count} переклад{Ending_UKR(count)})[/]";
+    }
+
     private static string OF_MANGA(string? title, string? type)
     {
         return title is null
@@ -148,6 +155,11 @@ public partial class Handler_MiU
     {
         return "\nНа сторінці розділу не знайдено жодної сторінки."
           +    "\n[mediumpurple]Ймовірно тайтл було ліцензовано.[/]\n";
+    }
+
+    private static string NO_CHAPTERS_FOUND()
+    {
+        return "\n[yellow]Не знайдено жодного розділу, спробуйте прибрати зайві опції.[/]\n";
     }
 
     private string DOWNLOAD_START(string path)

@@ -69,8 +69,8 @@ public static class Builder_Root
         AddOption(Op_OnlyTranslator,     "Обирає лише розділи з певним перекладом.");
         AddOption(Op_PrefTranslator, "Надає перевагу розділам з певним перекладом.\n");
 
-        AddOption(Op_ListChapters, "Перелічує всі розділи, що є на сайті. "     + "[dim](без завантаження)[/]");
-        AddOption(Op_ListSelected, "Перелічує всі розділи, що відповідають запиту. [dim](без завантаження)[/]\n");
+        AddOption(Op_ListChapters, "Перелічує розділи (всі переклади). "    + "[dim](без завантаження)[/]");
+        AddOption(Op_ListSelected, "Перелічує розділи (обрані переклади). " + "[dim](без завантаження)[/]\n");
 
         AddOption(Op_Search,   "Здійснює пошук манґи. [dim](URL не потрібен)[/]");
         AddOption(Op_PrintUrl, "Виводить посилання на знайдену манґу в термінал.\n");

@@ -119,7 +119,7 @@ public partial class Handler_MiU
             AnsiConsole.MarkupLine("");
             AnsiConsole.Markup("  ");
             AnsiConsole.MarkupLine(GetMangaDetailsCard(item));
-            await SendLink(item.Url);
+            await SendLink(item.GetAbsURL());
             return;
         }
 
